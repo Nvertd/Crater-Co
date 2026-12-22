@@ -91,6 +91,23 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 .roster .empty .avatar { background: none; border: 2px dashed var(--line); }
 .crown { flex: none; color: var(--pick); }
 .crown svg { width: 18px; height: 18px; }
+.addbot { flex: 1; display: flex; align-items: center; gap: 9px; min-height: 44px; min-width: 0; color: inherit; }
+.addbot:hover { color: var(--ink); }
+.addbot .avatar { color: inherit; font-size: 1.125rem; }
+.isbot svg { width: 60%; height: 60%; fill: #fff; }
+.isbot .cut { fill: none; stroke: #0009; stroke-width: 2; stroke-linecap: round; }
+.levelhead { display: flex; justify-content: space-between; }
+.levelhead b { color: var(--ink); }
+/* Difficulty: five notches on one line. */
+.slider { position: relative; height: 40px; }
+.ticks { position: absolute; inset: 0 11px; display: flex; align-items: center; justify-content: space-between; }
+.ticks::before { content: ''; position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: var(--line); }
+.ticks i { position: relative; width: 10px; height: 10px; margin: 0 -5px; border-radius: 50%; background: var(--line); }
+.notches { position: relative; width: 100%; height: 100%; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.notches::-webkit-slider-runnable-track { height: 22px; background: none; }
+.notches::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--solid); }
+.notches::-moz-range-track { background: none; }
+.notches::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--solid); }
 .act { flex: none; width: 40px; height: 44px; margin-left: auto; display: grid; place-items: center; color: var(--muted); border-radius: 10px; }
 .act:hover { color: var(--ink); }
 .act svg { width: 17px; height: 17px; }
@@ -430,7 +447,7 @@ dialog dt { font-weight: 800; }
   .card .link2 { right: 5px; bottom: 5px; font-size: .75rem;  flex-direction: column; align-items: flex-end; }
   .card.chosen .link2, .self .plan .link2 { display: none; } /* no room beside the word Build */
   .self { grid-template-columns: minmax(0, 1fr); }
-  .stats, .self .stats { --label: 50px; }
+  .stats, .self .stats { --label: 58px; }
   .stats tr > :first-child { padding-left: 4px; font-size: .6875rem; letter-spacing: -.03em; }
   .self .stats th, .self .stats td { font-size: .8125rem; }
   .self .stats tr > :first-child { font-size: .6875rem; }

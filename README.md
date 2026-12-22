@@ -1,6 +1,6 @@
 # Crater Co
 
-An online dice game for 2 to 4 friends, made by Nvertd with Claude. Roll the dice, collect credits,
+An online dice game for 2 to 4 friends or bots, made by Nvertd with Claude. Roll the dice, collect credits,
 and be the first to finish all four projects of your moon colony.
 The host can instead set a number of credits: the first to hold that many wins.
 
@@ -24,6 +24,8 @@ Durable Object per room rolls the dice and checks every move.
 | `docs/net.js` | Connection to the server |
 | `docs/app.js`, `docs/style.css`, `docs/art.js` | Interface and drawings |
 | `docs/strings.js` | All text, in English and Traditional Chinese |
+| `worker/bot.js` | The bots: five levels, and the human weaknesses of the lower ones |
+| `worker/brain.js`, `worker/plan.js`, `worker/weights.js` | How a bot judges a position, trained by `tools/train-bot.js` |
 | `worker/index.js` | Cloudflare wrapper around `room.js` |
 
     npm install

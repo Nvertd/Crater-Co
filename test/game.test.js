@@ -5,6 +5,7 @@ import * as G from '../docs/game.js';
 import { Room, cleanName } from '../docs/room.js';
 import { FIRST, SECOND, randomName } from '../docs/names.js';
 import { STRINGS, LANGUAGES, matchLanguage } from '../docs/strings.js';
+import { think, newMind, LEVELS } from '../worker/bot.js';
 import { stamped } from '../stamp.js';
 
 const rnd = n => Math.floor(Math.random() * n);
@@ -312,5 +313,47 @@ test('60 full games for credits, set by the host only', () => {
     }
     assert.ok(g.seats[g.winner].credits >= 40);
     assert.ok(g.seats.every((s, i) => i === g.winner || s.credits < 40));
+  }
+});
+
+test('bots fill open seats, give way to people, and only the host controls them', () => {
+  const T = table(2, { bots: { think, newMind } }), { room } = T;
+  T.say(1, { t: 'bot' });
+  assert.equal(room.players.length, 2);
+  for (let i = 0; i < 4; i++) T.say(0, { t: 'bot' });
+  assert.deepEqual(room.players.map(p => !!p.bot), [false, false, true, true]);
+  assert.ok(room.players.every(p => cleanName(p.name) === p.name && p.name));
+  T.say(1, { t: 'level', level: 5 });
+  assert.equal(room.level, 3);
+  for (const level of [0, 6, 2.5, '4']) { T.say(0, { t: 'level', level }); assert.equal(room.level, 3); }
+  T.say(0, { t: 'level', level: 5 });
+  assert.equal(room.level, 5);
+  assert.equal(room.join('k'.repeat(20), { name: 'Late' }), null, 'a friend takes the newest bot\u2019s seat');
+  assert.deepEqual(room.players.map(p => !!p.bot), [false, false, true, false]);
+  T.say(0, { t: 'kick', id: room.players[2].id });
+  assert.equal(room.players.filter(p => p.bot).length, 0);
+});
+test('one person and bots play full games at every level', () => {
+  for (const level of [1, 2, 3, 4, 5]) for (const goal of [null, 40]) {
+    const T = table(1, { bots: { think, newMind } }), { room } = T;
+    for (let i = 0; i < 1 + level % 3; i++) T.say(0, { t: 'bot' });
+    T.say(0, { t: 'level', level });
+    T.say(0, { t: 'goal', goal });
+    T.say(0, { t: 'start' });
+    const g = room.game;
+    for (let steps = 0; g.phase !== 'over'; steps++) {
+      assert.ok(steps < 20000, 'ends');
+      if (T.jobs.size) T.tick(); else { assert.equal(g.turn, g.seats.findIndex(s => s.id === room.players[0].id), 'a bot never stalls'); T.say(0, bot(g, g.seats[g.turn].id)); }
+    }
+    assert.ok(!JSON.stringify(T.last(0)).includes('taste'), 'bot thoughts stay on the server');
+    room.offline(room.players[0].key);
+    assert.equal(room.host, undefined, 'a bot is never host');
+  }
+});
+test('every level takes a purchase that wins', () => {
+  for (const level of Object.keys(LEVELS)) for (let i = 0; i < 20; i++) {
+    const g = setup([{ moss: 1 }, { moss: 1 }], [30, 5], [['thruster', 'neon', 'echo']]);
+    g.phase = 'build'; g.dice = [1, 2];
+    assert.deepEqual(think(g, Number(level)).move, { t: 'build', key: 'gravity' });
   }
 });

@@ -1,5 +1,5 @@
 // The referee: one Room per game code, run by the Cloudflare Durable Object.
-import { newGame, roll, landed, keep, next, pickPlayer, swap, build, skip, endTurn, canBuildAny, reached, GOAL_MIN, GOAL_MAX, MIN_PLAYERS, MAX_PLAYERS } from './game.js';
+import { newGame, roll, landed, keep, next, pickPlayer, swap, build, skip, endTurn, canBuildAny, reached, GOAL_MIN, GOAL_MAX, total, MIN_PLAYERS, MAX_PLAYERS } from './game.js';
 import { randomName } from './names.js';
 
 // How long each step stays on screen.
@@ -18,13 +18,14 @@ const cleanAvatar = s =>
 
 export class Room {
   // send(key, message) delivers to one player; save(data) persists the room.
-  // later(fn, ms) is an optional timer that returns a cancel function; roller replaces the dice in tests.
-  constructor({ send, save, later, roller }, data) {
+  // bots = { think, newMind } plays the bots; without it there are none. later(fn, ms) is an optional timer that returns a cancel function; roller replaces the dice in tests.
+  constructor({ send, save, later, roller, bots }, data) {
     this.send = send;
     this.save = save;
+    this.bots = bots;
     this.die = roller ?? die;
     this.later = later ?? ((fn, ms) => { const id = setTimeout(fn, ms); return () => clearTimeout(id); });
-    this.players = data?.players ?? []; // key is private to its owner; id is public
+    this.players = data?.players ?? []; // key is private to its owner; id is public. Bots have no key and are always online
     this.owner = data?.owner ?? null; // who created the room
     this.game = data?.game ?? null;
     this.nextId = data?.nextId ?? 1;
@@ -32,6 +33,9 @@ export class Room {
     this.first = data?.first ?? null; // who started the last game
     this.pick = data?.pick ?? null; // player id the host chose to go first, or null for random
     this.goal = data?.goal ?? null; // credits to win, or null for all four projects
+    this.level = data?.level ?? 3; // how well the bots play, 1 to 5
+    this.minds = data?.minds ?? {}; // what each bot carries through a game
+    this.rolls = data?.rolls ?? []; // the latest totals
     this.debug = data?.debug ?? false;
     this.lines = data?.lines ?? [];
     this.began = data?.began ?? Date.now();
@@ -40,8 +44,8 @@ export class Room {
   }
 
   toJSON() {
-    const { players, owner, game, nextId, nextNo, first, pick, goal, debug, lines, began, step: steps } = this;
-    return { players, owner, game, nextId, nextNo, first, pick, goal, debug, lines, began, steps };
+    const { players, owner, game, nextId, nextNo, first, pick, goal, level, minds, rolls, debug, lines, began, step: steps } = this;
+    return { players, owner, game, nextId, nextNo, first, pick, goal, level, minds, rolls, debug, lines, began, steps };
   }
 
   // Debug mode only. Players appear as p1, p2... and never by name.
@@ -58,8 +62,8 @@ export class Room {
     if (!p) {
       if (msg.create ? this.players.length : !this.players.length) return msg.create ? 'taken' : 'missing';
       if (this.game) return 'playing';
-      if (this.players.length >= MAX_PLAYERS) { // whoever has been away longest makes room
-        const away = this.players.filter(x => !x.online).sort((a, b) => (a.leftAt ?? 0) - (b.leftAt ?? 0))[0];
+      if (this.players.length >= MAX_PLAYERS) { // whoever has been away longest makes room, then the newest bot
+        const away = this.players.filter(x => !x.online).sort((a, b) => (a.leftAt ?? 0) - (b.leftAt ?? 0))[0] ?? this.players.findLast(x => x.bot);
         if (!away) return 'full';
         this.players = this.players.filter(x => x !== away);
         this.log(away.id + ' replaced');
@@ -99,8 +103,11 @@ export class Room {
   // The owner while they are here. Otherwise whoever has been in the room longest:
   // players are kept in the order they joined.
   get host() {
-    return this.players.find(p => p.online && p.key === this.owner) ?? this.players.find(p => p.online);
+    return this.people.find(p => p.key === this.owner) ?? this.people[0];
   }
+
+  // The people who are here, without bots.
+  get people() { return this.players.filter(p => p.online && !p.bot); }
 
   // Someone at the table has left, so nobody can move until they are back.
   get paused() {
@@ -120,7 +127,7 @@ export class Room {
       case 'skip': {
         // no and step make sure that a late or repeated tap cannot act on a newer moment.
         if (!g || this.paused || msg.no !== g.no || msg.step !== this.step || !this.act(g, p.id, msg)) return;
-        this.log(`${p.id} ${msg.t} ${[msg.n, msg.id, msg.give, msg.get, msg.key].filter(x => x != null).join(' ')} -> ${g.phase} dice=${g.dice?.join('+') ?? ''} credits=${g.seats.map(s => s.credits).join('/')}`);
+        this.record(p.id, msg);
         this.moved();
         break;
       }
@@ -138,7 +145,9 @@ export class Room {
         const start = g && last >= 0 ? (last + 1) % ids.length : !g && chosen >= 0 ? chosen : Math.floor(Math.random() * ids.length);
         this.first = ids[start];
         this.game = newGame(ids, start, this.nextNo++, this.goal);
-        this.log(`start ${ids.join(' ')} first=${this.first} goal=${this.goal ?? 'projects'}`);
+        this.rolls = [];
+        this.minds = Object.fromEntries(here.filter(x => x.bot).map(x => [x.id, this.bots.newMind()]));
+        this.log(`start ${ids.join(' ')} first=${this.first} goal=${this.goal ?? 'projects'} bots=${here.filter(x => x.bot).map(x => x.id).join(' ') || 'none'} level=${this.level}`);
         this.moved();
         break;
       }
@@ -150,19 +159,31 @@ export class Room {
         if (!isHost || g || (msg.goal !== null && !Number.isInteger(msg.goal))) return;
         this.goal = msg.goal === null ? null : Math.min(GOAL_MAX, Math.max(GOAL_MIN, msg.goal));
         break;
+      case 'bot': {
+        if (!isHost || g || !this.bots || this.players.length >= MAX_PLAYERS) return;
+        let name;
+        do name = randomName(); while (this.players.some(x => x.name === name));
+        this.players.push({ id: 'p' + this.nextId++, bot: true, online: true, name, avatar: '' });
+        this.log(this.players.at(-1).id + ' bot added');
+        break;
+      }
+      case 'level':
+        if (!isHost || g || ![1, 2, 3, 4, 5].includes(msg.level)) return;
+        this.level = msg.level;
+        break;
       case 'lobby':
         if (!isHost || !g) return;
         this.log(g.phase === 'over' ? 'back to room' : 'game ended by host');
         this.game = null;
         this.moved();
-        for (const x of this.players) if (x !== p && x.online) this.send(x.key, { t: 'notice', code: g.phase === 'over' ? 'back' : 'ended', name: p.name });
+        for (const x of this.people) if (x !== p) this.send(x.key, { t: 'notice', code: g.phase === 'over' ? 'back' : 'ended', name: p.name });
         break;
       case 'kick': {
         const who = this.players.find(x => x.id === msg.id);
         if (!isHost || g || !who || who === p) return;
         this.players = this.players.filter(x => x !== who);
-        if (who.key === this.owner) this.owner = p.key; // removed for good, so the room changes hands
-        this.send(who.key, { t: 'error', code: 'removed' });
+        if (!who.bot && who.key === this.owner) this.owner = p.key; // removed for good, so the room changes hands
+        if (!who.bot) this.send(who.key, { t: 'error', code: 'removed' });
         this.log('removed ' + who.id);
         break;
       }
@@ -176,6 +197,11 @@ export class Room {
         return;
     }
     this.push();
+  }
+
+  record(id, msg) {
+    const g = this.game;
+    this.log(`${id} ${msg.t} ${[msg.n, msg.id, msg.give, msg.get, msg.key].filter(x => x != null).join(' ')} -> ${g.phase} dice=${g.dice?.join('+') ?? ''} credits=${g.seats.map(s => s.credits).join('/')}`);
   }
 
   act(g, id, msg) {
@@ -193,7 +219,17 @@ export class Room {
   get step() { return this.steps ??= 1; }
   moved() {
     this.steps = this.step + 1;
+    this.remember();
     this.schedule();
+  }
+  // Bots remember the latest rolls and who took credits from them last.
+  remember() {
+    const g = this.game;
+    if (g?.phase === 'rolling') this.rolls = [...this.rolls, total(g)].slice(-6);
+    if (g?.phase === 'income') for (const [from, to] of g.now.moves) {
+      const mind = from !== null && this.minds[g.seats[from].id];
+      if (mind) mind.grudge = g.seats[to].id;
+    }
   }
   // Steps that play by themselves: dice landing, results one by one, the end of a turn.
   schedule() {
@@ -204,7 +240,7 @@ export class Room {
     const [ms, go] = g?.phase === 'rolling' ? [ROLL_MS, landed]
       : g?.phase === 'income' ? [reached(g) >= 0 ? WIN_MS : INCOME_MS + GAP_MS, next]
       : g?.phase === 'built' ? [BUILT_MS, endTurn]
-      : g?.phase === 'build' && !canBuildAny(g) ? [BROKE_MS, endTurn] : [];
+      : g?.phase === 'build' && !canBuildAny(g) ? [BROKE_MS, endTurn] : this.botMove(g) ?? [];
     if (!go) return;
     this.cancel = this.later(() => {
       this.cancel = null;
@@ -214,11 +250,20 @@ export class Room {
     }, ms);
   }
 
+  // A bot decides at once and moves after a human pause.
+  botMove(g) {
+    if (!g || g.phase === 'over') return null;
+    const { id } = g.seats[g.turn];
+    if (!this.bots || !this.players.find(p => p.id === id)?.bot) return null;
+    const { move, ms } = this.bots.think(g, this.level, this.minds[id], this.rolls);
+    return [ms, () => { if (this.act(g, id, move)) this.record(id, move); }];
+  }
+
   push() {
     this.save(this.toJSON());
-    const players = this.players.map(({ id, name, online }) => ({ id, name, online }));
-    for (const p of this.players) if (p.online) {
-      this.send(p.key, { t: 'state', you: p.id, host: this.host?.id, debug: this.debug, goal: this.goal, step: this.step, players, pick: this.players.some(x => x.id === this.pick) ? this.pick : null, game: this.game && this.view() });
+    const players = this.players.map(({ id, name, online, bot }) => ({ id, name, online, bot }));
+    for (const p of this.people) {
+      this.send(p.key, { t: 'state', you: p.id, host: this.host?.id, debug: this.debug, goal: this.goal, level: this.level, step: this.step, players, pick: this.players.some(x => x.id === this.pick) ? this.pick : null, game: this.game && this.view() });
     }
   }
 
@@ -231,6 +276,6 @@ export class Room {
   // Pictures are bulky, so they travel only when someone joins or changes one.
   sendAvatars() {
     const avatars = Object.fromEntries(this.players.map(p => [p.id, p.avatar]));
-    for (const p of this.players) if (p.online) this.send(p.key, { t: 'avatars', avatars });
+    for (const p of this.people) this.send(p.key, { t: 'avatars', avatars });
   }
 }

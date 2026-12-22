@@ -152,13 +152,16 @@ function themeButton() {
 const me = { name: cleanName(store.get('name')), avatar: store.get('avatar') };
 const HUES = ['#2f59d9', '#a8390f', '#0d7a58', '#7a3fa8', '#8a5a00', '#a32f68'];
 
+const BOT = 'bot'; // bots show a robot where people show a picture or a letter
 function paintAvatar(node, name, src, seed = 0) {
   const sig = name + '|' + src;
+  node.classList.toggle('isbot', src === BOT);
   if (node.sig === sig) return node;
   node.sig = sig;
-  node.style.backgroundImage = src ? `url("${src}")` : '';
+  node.style.backgroundImage = src && src !== BOT ? `url("${src}")` : '';
   node.style.backgroundColor = HUES[seed % HUES.length];
-  node.textContent = src ? '' : [...(name || '?')][0].toUpperCase();
+  if (src === BOT) node.innerHTML = kindSvg('bot');
+  else node.textContent = src ? '' : [...(name || '?')][0].toUpperCase();
   return node;
 }
 
@@ -346,7 +349,7 @@ function onMessage(msg) {
 // The way back to a room lasts this long after leaving it.
 const BACK_MS = 10 * 60 * 1000;
 addEventListener('pagehide', () => { if (state) store.set('lastAt' + mySlot, Date.now()); });
-const alone = () => !state.players.some(p => p.online && p.id !== state.you);
+const alone = () => !state.players.some(p => p.online && !p.bot && p.id !== state.you);
 function quit(error) {
   if (state) {
     store.set('lastAt' + mySlot, Date.now());
@@ -497,7 +500,8 @@ function home(error) {
 // ---- Lobby -----------------------------------------------------------------
 const nameOf = id => state.players.find(p => p.id === id)?.name ?? '';
 const seedOf = id => Number(id.slice(1)) - 1;
-const face = id => paintAvatar(el('.avatar'), nameOf(id), avatars[id], seedOf(id));
+const pictureOf = id => (state.players.find(p => p.id === id)?.bot ? BOT : avatars[id]);
+const face = id => paintAvatar(el('.avatar'), nameOf(id), pictureOf(id), seedOf(id));
 
 // The host chooses who starts; everyone else only sees the current choice.
 function firstPicker(host) {
@@ -524,6 +528,15 @@ function goalPicker(host) {
     goal && el('.goalrow', {}, step(-5, '\u2212'), field, step(5, '+'), el('span.muted', {}, t('goalHint'))));
 }
 
+// How well the bots play. The host drags; the others only see the level.
+function levelPicker(host) {
+  const level = state.level;
+  if (!host) return el('.first-shown', {}, el('span.muted', {}, t('botLevel')), el('span.choice', {}, t('levelOf', { n: level })));
+  const shown = el('b', {}, t('levelOf', { n: level }));
+  const range = el('input.notches', { type: 'range', min: 1, max: 5, step: 1, value: level, ariaLabel: t('botLevel'), oninput: () => { shown.textContent = t('levelOf', { n: range.value }); }, onchange: () => net.send({ t: 'level', level: Number(range.value) }) });
+  return el('.first-pick', {}, el('p.muted.levelhead', {}, t('botLevel'), shown), el('.slider', {}, el('.ticks', { ariaHidden: 'true' }, [1, 2, 3, 4, 5].map(() => el('i'))), range));
+}
+
 function lobby() {
   const host = state.you === state.host, online = state.players.filter(p => p.online).length;
   const act = (path, label, onclick) => el('button.act', { type: 'button', title: label, ariaLabel: label, onclick }, icon(path));
@@ -532,7 +545,7 @@ function lobby() {
     !p.online && el('small.muted', {}, t('offline')),
     p.id === state.you ? act(PEN, t('editProfile'), editProfile)
       : host && act(CROSS, t('removePlayer', { name: p.name }), () => net.send({ t: 'kick', id: p.id }))));
-  while (rows.length < MAX_PLAYERS) rows.push(el('li.empty', {}, el('.avatar'), el('span.who', {}, t('openSeat'))));
+  while (rows.length < MAX_PLAYERS) rows.push(host ? el('li.empty', {}, el('button.addbot', { type: 'button', onclick: () => net.send({ t: 'bot' }) }, el('.avatar', {}, '+'), el('span.who', {}, t('addBot')))) : el('li.empty', {}, el('.avatar'), el('span.who', {}, t('openSeat'))));
   const exit = el('button.link.iconbtn', { type: 'button', title: t('leave'), ariaLabel: t('leave'), onclick: leave }, icon(EXIT));
   screen(el('.home.lobby', {}, el('.corner.left', {}, exit), el('.corner', {}, debugTools(),
     el('button.btn.howto', { type: 'button', onclick: howTo }, t('howTo')),
@@ -541,6 +554,7 @@ function lobby() {
       el('button.qrbtn', { type: 'button', title: t('copyLink'), ariaLabel: t('copyLink'), onclick: copyLink }, qr(), el('small.muted', {}, t('clickCopy'))),
       el('.coderow', {}, el('h1', {}, code), el('button.iconbtn', { type: 'button', title: t('copyCode'), ariaLabel: t('copyCode'), onclick: copyCode }, icon(COPY)))),
     el('ul.roster', {}, rows),
+    state.players.some(p => p.bot) && levelPicker(host),
     goalPicker(host),
     online >= MIN_PLAYERS && firstPicker(host),
     host && el('button.btn.primary', { disabled: online < MIN_PLAYERS, onclick: () => net.send({ t: 'start' }) }, t('start')),
@@ -840,7 +854,7 @@ function drawTable() {
 
   T.people.forEach(P => {
     const s = g.seats[P.i], gone = missing.includes(P.id);
-    paintAvatar(P.avatar, nameOf(P.id), avatars[P.id], seedOf(P.id));
+    paintAvatar(P.avatar, nameOf(P.id), pictureOf(P.id), seedOf(P.id));
     P.name.textContent = nameOf(P.id);
     P.town.setAttribute('aria-label', t('town', { name: nameOf(P.id) }));
     P.plans.setAttribute('aria-label', t('projects', { name: nameOf(P.id) }));
