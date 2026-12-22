@@ -761,6 +761,7 @@ function drawDice(T, g, myTurn) {
       g.dice.forEach((n, i) => setDie(T.dice[i], n));
     }
   }
+  T.one.parentElement.hidden = waiting && !myTurn; // others see the dice once they are thrown
   const can = myTurn && (waiting || g.phase === 'choice');
   for (const b of [T.one, T.two]) { b.classList.toggle('pick', can); b.disabled = !can; }
   T.one.ariaLabel = waiting ? t('rollOne') : g.phase === 'choice' ? t('rollAgain') : roll ? t('rolling') : t('rolled', { n: total(g) });
