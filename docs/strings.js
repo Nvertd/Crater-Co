@@ -2,6 +2,19 @@
 // block, translate the values, and list it in LANGUAGES and matchLanguage below.
 export const STRINGS = {
   en: {
+    // Newest first, one block per day. Group small changes and leave out what players would not notice.
+    changeLog: 'Change log', changes: [
+      ['2026-12-22', [
+        ['Second edition', 'A big switch in the room adds a changing market, 20 landmarks to share, two dice from the start and new ways to win.'],
+        ['Bots', 'Fill open seats with bots. Pick one of five levels, or set each trait yourself under Advanced.'],
+        ['Play for credits', 'The host can set a number of credits to win instead of all four projects.'],
+        ['Earnings tables', 'Every player has a table of what each roll would bring. The row that counts this turn lights up.'],
+        ['Clearer cards', 'Hover over or tap a building to read what it does. Small icons mark buildings that work together.'],
+        ['Faster turns', 'Bigger dice, quicker results, and 1\u00d7 and 2\u00d7 buttons to choose how many to roll.'],
+        ['Traditional Chinese', 'Change the language at the top right of any page.'],
+        ['First version', 'Build a moon colony, for 2 to 4 players.'],
+      ]],
+    ],
     sep: ', ', title: 'Crater Co', tagline: 'Roll the dice. Grow your moon colony.', madeBy: 'Dice economy inspired by Machi Koro, designed by Masao Suganuma.\nmade by {maker} with {claude}',
     toLight: 'Switch to light mode', toDark: 'Switch to dark mode', language: 'Language',
     yourName: 'Your name', namePlaceholder: 'Name', nameRule: 'English letters and numbers, up to {n}', randomName: 'Random name', changePicture: 'Change picture', removePicture: 'Remove picture',
@@ -86,6 +99,18 @@ export const STRINGS = {
     ],
   },
   'zh-Hant': {
+    changeLog: '更新紀錄', changes: [
+      ['2026-12-22', [
+        ['第二版', '在房間打開大開關，就有不斷變動的市場、20 座共用地標、一開始就能擲兩顆骰子，還有新的獲勝方式。'],
+        ['電腦玩家', '空位可以加入電腦玩家。難度分五級，也可以在「進階」裡逐項調整。'],
+        ['以月幣決勝', '房主可以改成先持有指定數量的月幣就獲勝，不必完成四項計畫。'],
+        ['收入表', '每位玩家都有一張表，列出每個點數會帶來多少收入。這回合適用的那一列會亮起。'],
+        ['卡片更清楚', '滑過或點一下建築就能看說明，小圖示標出互相搭配的建築。'],
+        ['節奏更快', '骰子更大、結果更快出現，並用 1\u00d7 和 2\u00d7 按鈕選擇擲幾顆。'],
+        ['繁體中文', '每一頁的右上角都能切換語言。'],
+        ['第一個版本', '2 到 4 位玩家一起打造月球殖民地。'],
+      ]],
+    ],
     sep: '、', title: 'Crater Co', tagline: '擲骰子，打造你的月球殖民地。', madeBy: '骰子經濟玩法的靈感來自菅沼正夫設計的《Machi Koro》。\n由 {maker} 與 {claude} 共同製作',
     toLight: '切換為淺色模式', toDark: '切換為深色模式', language: '語言',
     yourName: '你的名字', namePlaceholder: '名字', nameRule: '只能用英文字母和數字，最多 {n} 個字', randomName: '隨機名字', changePicture: '更換頭像', removePicture: '移除頭像',

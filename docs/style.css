@@ -136,6 +136,12 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 
 .corner { position: absolute; top: 8px; right: 16px; display: flex; }
 .corner.left { right: auto; left: 16px; }
+.corner.low { top: auto; bottom: 8px; }
+.logbtn { display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: .875rem; color: var(--muted); }
+.logbtn .icon svg { width: 18px; height: 18px; }
+.home:has(.low) { position: relative; padding-block: 56px; } /* keeps the page clear of the corner buttons */
+.changes { display: grid; gap: 12px; }
+.changes h3 { font-size: .9375rem; color: var(--muted); }
 .lobby .corner.left svg { transform: scaleX(-1); } /* the arrow points out of the room */
 .lobby { padding-top: 64px; } /* keep the QR code clear of the corner buttons */
 .icon { display: grid; place-items: center; }

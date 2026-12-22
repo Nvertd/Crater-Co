@@ -55,6 +55,7 @@ const icon = path => {
 const BOOK = '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.300c-.7.4-1 .9-1 1.700M12 17v.01"/>';
 const COPY = '<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/>';
 const SIGNAL = '<path d="M2.5 9a14 14 0 0 1 19 0M6 12.8a9 9 0 0 1 12 0M9.3 16.4a4.2 4.2 0 0 1 5.4 0M12 20v.01"/>';
+const CLOCK = '<path d="M4 12a8 8 0 1 1 2.4 5.7M4 20v-4.5h4.5M12 8v4.5l3 1.5"/>';
 const CROSS = '<path d="M6 6l12 12M18 6L6 18"/>';
 const PEOPLE = '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/>';
 const CHEVRON = '<path d="M6 9.5l6 6 6-6"/>';
@@ -239,6 +240,13 @@ function howTo() {
   const second = (state?.game?.ed ?? state?.edition) === 2;
   dialog(el('h2', {}, t('howTo')), el('dl', {}, t(second ? 'rules2' : 'rules').map(([a, b]) => el('div', {}, el('dt', {}, a), el('dd', {}, b)))), credit(),
     close => el('.row', {}, el('button.btn.primary', { onclick: close }, t('close'))));
+}
+
+function changeLog() {
+  const day = date => new Intl.DateTimeFormat(language(), { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date));
+  dialog(el('h2', {}, t('changeLog')), ...t('changes').map(([date, items]) => el('section.changes', {}, el('h3', {}, el('time', { dateTime: date }, day(date))),
+    el('dl', {}, items.map(([a, b]) => el('div', {}, el('dt', {}, a), el('dd', {}, b)))))),
+  close => el('.row', {}, el('button.btn.primary', { onclick: close }, t('close'))));
 }
 
 // ---- Identity: survives reloads, but separate tabs are separate players -----
@@ -492,7 +500,7 @@ function home(error) {
     err.textContent = t('err_code');
     err.hidden = false;
   };
-  screen(el('.home', {}, el('.corner.left', {}, el('a.link.iconbtn', { href: GAMES_URL, title: t('allGames'), ariaLabel: t('allGames') }, icon(HOUSE))), el('.corner', {}, languageButton(), themeButton()), el('div.homebox.split', {},
+  screen(el('.home', {}, el('.corner.left', {}, el('a.link.iconbtn', { href: GAMES_URL, title: t('allGames'), ariaLabel: t('allGames') }, icon(HOUSE))), el('.corner', {}, languageButton(), themeButton()), el('.corner.low', {}, el('button.link.logbtn', { type: 'button', onclick: changeLog }, icon(CLOCK), t('changeLog'))), el('div.homebox.split', {},
     el('.brand', {}, el('.fan', { ariaHidden: 'true' }, ['glow', 'drill', 'tea'].map(k => marketCard(k, 'div'))), el('h1', {}, t('title')), credit(), el('p', {}, t('tagline'))),
     el('.setup', {}, profileFields(draft), err,
     el('.actions', {},
