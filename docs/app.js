@@ -1,4 +1,4 @@
-import { CARDS, KEYS, PROJECTS, PROJECT_KEYS, MIN_PLAYERS, MAX_PLAYERS, canBuild, has, earns, total } from './game.js';
+import { CARDS, KEYS, PROJECTS, PROJECT_KEYS, MIN_PLAYERS, MAX_PLAYERS, canBuild, has, earns, total, forecast } from './game.js';
 import { connect, playersHere, trace, VERSION } from './net.js';
 import { t } from './strings.js';
 import { randomName } from './names.js';
@@ -538,7 +538,7 @@ function buildTable(g) {
   const others = T.people.filter(P => !P.mine).sort((a, b) => a.order - b.order);
   T.view = el('.game', {},
     el('header.top', {}, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), themeButton()),
-    el('.table', {}, el('.others.of' + others.length, {}, others.map(P => P.root)), el('.shelf', {}, T.marketBox, T.info), T.people[mineAt].root));
+    el('.table', {}, el('.others.of' + others.length, {}, others.map(P => P.root)), el('.shelf', {}, T.marketBox, T.info), T.stats = el('.stats'), T.people[mineAt].root));
   screen(T.view);
   return T;
 }
@@ -604,6 +604,17 @@ function drawInfo() {
   const a = at.by().getBoundingClientRect(), b = T.info.getBoundingClientRect(), above = a.top > innerHeight - a.bottom;
   T.info.style.left = Math.max(8, Math.min(document.documentElement.clientWidth - b.width - 8, a.left + a.width / 2 - b.width / 2)) + 'px';
   T.info.style.top = Math.max(8, scrollY + (above ? a.top - b.height - 10 : a.bottom + 10)) + 'px';
+}
+
+// Always on the table: what each roll would bring you, counted again after every step.
+function drawStats(T, g) {
+  const rows = forecast(g, g.seats.findIndex(s => s.id === state.you)), rolled = g.dice && g.phase !== 'rolling' ? total(g) : 0;
+  const sign = n => (n < 0 ? '\u2212' + -n : String(n));
+  const cell = (r, low, high, can) => el('td' + (high < 0 || (low < 0 && high <= 0) ? '.loss' : high > 0 ? '.gain' : '') + (can ? '' : '.far') + (r.n === rolled ? '.now' : ''), {}, low === high ? sign(low) : el('span.span', {}, `${sign(low)} / ${sign(high)}`));
+  T.stats.replaceChildren(el('table', { ariaLabel: t('statsTitle') },
+    el('tr', {}, el('th', { scope: 'col' }, t('statsRoll')), rows.map(r => el('th' + (r.n === rolled ? '.now' : ''), { scope: 'col' }, String(r.n)))),
+    el('tr', {}, el('th', { scope: 'row' }, t('statsYou')), rows.map(r => cell(r, r.own, r.own, r.ownCan))),
+    el('tr', {}, el('th', { scope: 'row' }, t('statsOthers')), rows.map(r => cell(r, r.low, r.high, r.othersCan)))));
 }
 
 const middle = node => { const r = node.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -791,6 +802,7 @@ function drawTable() {
     c.ariaLabel = `${cardName(k)}, ${range(k)}, ${t('credits', { n: CARDS[k].cost })}, ${t('left', { n: g.supply[k] })}`;
   }
   drawDice(T, g, myTurn);
+  if (moved || first) drawStats(T, g);
   const playing = moved && !first && play(T, g); // credits change when the moons land
   if (!playing && (moved || first)) T.people.forEach(P => setCredits(P, g.seats[P.i].credits));
   drawInfo();

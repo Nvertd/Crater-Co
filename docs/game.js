@@ -195,3 +195,27 @@ export function endTurn(g) {
   g.dice = g.now = g.bought = null;
   g.rerolled = false;
 }
+
+// What a roll would change for one player, played out with the real rules on a copy.
+// Where a beacon lets the roller choose who pays, it is played for and against them.
+function outcome(g, at, roller, n, spare) {
+  const c = structuredClone({ ...g, queue: [], now: null, turn: roller, dice: n > 6 ? [6, n - 6] : [n] });
+  payday(c);
+  while (c.phase !== 'build') {
+    if (c.phase === 'beacon') {
+      const rich = c.seats.map((_, i) => i).filter(i => i !== roller && c.seats[i].credits).sort((a, b) => c.seats[b].credits - c.seats[a].credits);
+      charge(c, roller === at ? rich[0] : !spare && rich.includes(at) ? at : rich.find(i => i !== at));
+    } else next(c); // a swap changes no credits
+  }
+  return c.seats[at].credits - g.seats[at].credits;
+}
+// For each total from 1 to 12: what the player gains or loses on their own roll, and the
+// lowest and highest when someone else rolls it. can: whether anyone could roll it now.
+export function forecast(g, at) {
+  const reach = (i, n) => n <= 6 || has(g.seats[i], 'thruster'), others = g.seats.map((_, i) => i).filter(i => i !== at);
+  return Array.from({ length: 12 }, (_, k) => {
+    const n = k + 1, able = others.filter(i => reach(i, n));
+    const all = (able.length ? able : others).flatMap(i => [outcome(g, at, i, n, true), outcome(g, at, i, n, false)]);
+    return { n, own: outcome(g, at, at, n), ownCan: reach(at, n), low: Math.min(...all), high: Math.max(...all), othersCan: able.length > 0 };
+  });
+}

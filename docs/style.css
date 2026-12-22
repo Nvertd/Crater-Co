@@ -241,6 +241,18 @@ summary { cursor: pointer; font-weight: 700; min-height: 32px; }
   .shelf { grid-template-columns: 230px minmax(0, 1fr); }
   .shelf .details { order: -1; }
 }
+/* What each roll earns you. */
+.stats { padding: 6px 10px; border-radius: 14px; background: var(--surface); }
+.stats table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; font-variant-numeric: lining-nums tabular-nums; }
+.stats tr > :first-child { width: 92px; text-align: left; }
+.stats th { color: var(--muted); font-size: .8125rem; font-weight: 600; line-height: 1.7; }
+.stats td { color: var(--muted); font-size: .9375rem; font-weight: 600; line-height: 1.7; }
+.stats .gain { color: var(--ink); font-weight: 800; }
+.stats .loss { color: var(--guest); font-weight: 800; }
+.stats .far { opacity: .4; }
+.stats .now { background: var(--raise); opacity: 1; }
+.stats tr:first-child .now { border-radius: 7px 7px 0 0; color: var(--ink); }
+.stats tr:last-child .now { border-radius: 0 0 7px 7px; }
 .self { grid-template-columns: minmax(150px, auto) minmax(0, 1fr); }
 .self .who2 .avatar { --s: 42px; }
 .self .credits { font-size: 1.5rem; margin-left: auto; }
@@ -342,6 +354,11 @@ dialog dt { font-weight: 800; }
   .card .title { font-size: .6875rem; letter-spacing: -.01em; line-height: 1.05; }
   .card .cost { font-size: .8125rem; line-height: 1.2; }
   .self { grid-template-columns: minmax(0, 1fr); }
+  .stats { padding: 4px 6px; border-radius: 12px; }
+  .stats tr > :first-child { width: 46px; line-height: 1.05; }
+  .stats tr > :first-child, .stats .span { font-size: .6875rem; letter-spacing: -.03em; }
+  .stats th { font-size: .75rem; }
+  .stats td { font-size: .875rem; }
   .self .who2 .avatar { --s: 32px; }
   .self .credits { font-size: 1.375rem; }
   .self .plans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }

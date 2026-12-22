@@ -21,6 +21,7 @@ const STRINGS = {
   gotBank: '{name} earns {n}', gotFrom: '{to} takes {n} from {from}', gotNothing: '{from} has nothing left for {to}', gotParty: '{name} collects {n}', swapped: '{a} swapped {give} for {get}', built: '{name} built {card}',
   waiting: 'Waiting for {names} to rejoin', waitTitle: 'Waiting for players to rejoin', waitText: 'Play resumes when everyone is back.',
   works: 'Works on', type: 'Type', cost: 'Cost', leftNow: 'Left', owned: 'Owned', earnsNow: 'Each earns now', state: 'Status', unfinished: 'not built', credits: '{n} credits', left: '{n} left', town: 'Buildings of {name}', projects: 'Projects of {name}', finished: 'built',
+  statsTitle: 'What each roll earns you', statsRoll: 'Roll', statsYou: 'You roll', statsOthers: 'Others roll',
   youWin: 'You win', wins: '{name} wins', winText: 'All four projects are finished', again: 'Play again', backToRoom: 'Back to room', seeBoard: 'See the table', result: 'Result', waitAgain: 'Waiting for the host to start again.',
 
   cards: {
@@ -50,6 +51,7 @@ const STRINGS = {
     ['Your turn', 'Tap the dice to roll. Every building with that number does its job. Then build one thing, or nothing.'],
     ['Colors', 'Green pays its owner on anyone\u2019s roll. Blue pays only on your own roll. Red takes credits from whoever rolled. Gray hubs work on your own roll, one of each per player.'],
     ['Order', 'Red goes first, starting with the player before the roller. Then green and blue, then hubs. If you run out of credits, you owe nothing.'],
+    ['Earnings table', 'Shows what you would gain or lose on every roll, right now. Two numbers mean it depends on who rolls or who they pick. Faded numbers need Twin Thrusters.'],
     ['Building', 'Tap a yellow card to read it, then tap it again to build it.'],
   ],
 };

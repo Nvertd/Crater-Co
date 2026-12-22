@@ -248,3 +248,21 @@ test('names', () => {
 test('the page carries the current build tag', () => {
   assert.equal(readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8'), stamped(), 'run npm run stamp');
 });
+
+test('the earnings table matches what the rolls really do', () => {
+  const f = (g, at, n) => { const r = G.forecast(g, at)[n - 1]; return [r.own, r.low, r.high]; };
+  let g = setup([{ moss: 2, hatch: 1, tea: 1 }, { tea: 2 }, {}], [1, 5, 0]);
+  assert.deepEqual(f(g, 0, 1), [2, 2, 2]);
+  assert.deepEqual(f(g, 0, 2), [1, 0, 0]);
+  assert.deepEqual(f(g, 0, 3), [0, 0, 1], 'pays 1 and earns 1; c has nothing to take');
+  assert.deepEqual([G.forecast(g, 0)[6].ownCan, G.forecast(g, 0)[5].ownCan], [false, true]);
+  g = setup([{ beacon: 1, party: 1 }, { beacon: 1 }, {}], [6, 3, 9]);
+  assert.deepEqual(f(g, 0, 6), [9, -5, 0]);
+  for (let r = 0; r < 300; r++) { // random tables, without beacons or swaps to choose
+    const cards = [0, 1, 2].map(() => Object.fromEntries(G.KEYS.filter(k => k !== 'beacon' && k !== 'dock' && rnd(2)).map(k => [k, k === 'party' ? 1 : 1 + rnd(3)])));
+    const t = setup(cards, [rnd(9), rnd(9), rnd(9)], [['thruster'], ['thruster', 'neon'], ['thruster']]), before = JSON.stringify(t), n = 1 + rnd(12);
+    const got = f(t, 0, n), real = [0, 1, 2].map(i => { const c = structuredClone(t); c.turn = i; go(c, ...(n > 6 ? [6, n - 6] : [n])); drain(c); return c.seats[0].credits - t.seats[0].credits; });
+    assert.equal(JSON.stringify(t), before);
+    assert.deepEqual(got, [real[0], Math.min(real[1], real[2]), Math.max(real[1], real[2])]);
+  }
+});
