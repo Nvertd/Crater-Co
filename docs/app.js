@@ -3,7 +3,7 @@ import { connect, playersHere, trace, VERSION } from './net.js';
 import { t, LANGUAGES, language, setLanguage } from './strings.js';
 import { randomName } from './names.js';
 import { artSvg, kindSvg, CREDIT } from './art.js';
-import { REPORT_REPO, LOG_BRANCH } from './config.js';
+import { GAMES_URL, REPORT_REPO, LOG_BRANCH } from './config.js';
 import { cleanName, NAME_MAX, ROLL_MS } from './room.js';
 import qrcode from './vendor/qrcode.js';
 
@@ -55,6 +55,8 @@ const BOOK = '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5
 const COPY = '<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/>';
 const SIGNAL = '<path d="M2.5 9a14 14 0 0 1 19 0M6 12.8a9 9 0 0 1 12 0M9.3 16.4a4.2 4.2 0 0 1 5.4 0M12 20v.01"/>';
 const CROSS = '<path d="M6 6l12 12M18 6L6 18"/>';
+const PEOPLE = '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/>';
+const HOUSE = '<path d="M3.5 11.5 12 4l8.5 7.5M6 9.5V20h12V9.5M10 20v-5.5h4V20"/>';
 const DICE = '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9v.01M15 9v.01M12 12v.01M9 15v.01M15 15v.01"/>';
 const GEAR = '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>';
 const STOP = '<circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx=".5"/>';
@@ -479,7 +481,7 @@ function home(error) {
     err.textContent = t('err_code');
     err.hidden = false;
   };
-  screen(el('.home', {}, el('.corner', {}, languageButton(), themeButton()), el('div.homebox.split', {},
+  screen(el('.home', {}, el('.corner.left', {}, el('a.link.iconbtn', { href: GAMES_URL, title: t('allGames'), ariaLabel: t('allGames') }, icon(HOUSE))), el('.corner', {}, languageButton(), themeButton()), el('div.homebox.split', {},
     el('.brand', {}, el('.fan', { ariaHidden: 'true' }, ['glow', 'drill', 'tea'].map(k => marketCard(k, 'div'))), el('h1', {}, t('title')), credit(), el('p', {}, t('tagline'))),
     el('.setup', {}, profileFields(draft), err,
     el('.actions', {},
@@ -565,7 +567,7 @@ function buildTable(g) {
     }));
     const who = el(mine ? 'button.who2' : '.who2', mine ? { type: 'button', title: t('profile'), onclick: editProfile } : {}, P.avatar, P.name);
     // The whole box can be picked when the beacon asks who pays.
-    P.root = el('.person' + (mine ? '.self' : ''), { onclick: () => P.root.classList.contains('pick') && act({ t: 'player', id: s.id }) }, el('.idline', {}, who, P.credits), P.plans, P.town);
+    P.root = el('.person' + (mine ? '.self' : ''), { onclick: () => P.root.classList.contains('pick') && act({ t: 'player', id: s.id }) }, el('.idline', {}, who, P.credits), P.plans, P.town, P.stats = el('.stats'));
     P.order = (i - mineAt + n) % n;
     T.people.push(P);
   });
@@ -589,7 +591,7 @@ function buildTable(g) {
   const others = T.people.filter(P => !P.mine).sort((a, b) => a.order - b.order);
   T.view = el('.game', {},
     el('header.top', {}, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), languageButton(), themeButton()),
-    el('.table', {}, el('.others.of' + others.length, {}, others.map(P => P.root)), el('.shelf', {}, T.marketBox, T.info), T.stats = el('.stats'), T.people[mineAt].root));
+    el('.table', {}, el('.others.of' + others.length, {}, others.map(P => P.root)), el('.shelf', {}, T.marketBox, T.info), T.people[mineAt].root));
   screen(T.view);
   return T;
 }
@@ -657,15 +659,24 @@ function drawInfo() {
   T.info.style.top = Math.max(8, scrollY + (above ? a.top - b.height - 10 : a.bottom + 10)) + 'px';
 }
 
-// Always on the table: what each roll would bring you, counted again after every step.
+// Always on the table: what each roll would bring each player, counted again before each roll and
+// before each purchase. While a roll pays out, the numbers stay as they were when it was thrown.
+// The row that counts now is lit: a player's own roll on their turn, others' rolls on any other turn.
 function drawStats(T, g) {
-  const rows = forecast(g, g.seats.findIndex(s => s.id === state.you)), rolled = g.dice && g.phase !== 'rolling' ? total(g) : 0;
+  const paying = ['choice', 'income', 'beacon', 'dock'].includes(g.phase), rolled = paying ? total(g) : 0;
+  if (!T.rows || !(paying || g.phase === 'rolling')) T.rows = T.people.map(P => forecast(g, P.i));
   const sign = n => (n < 0 ? '\u2212' + -n : String(n));
-  const cell = (r, low, high, can) => el('td' + (high < 0 || (low < 0 && high <= 0) ? '.loss' : high > 0 ? '.gain' : '') + (can ? '' : '.far') + (r.n === rolled ? '.now' : ''), {}, low === high ? sign(low) : el('span.span', {}, `${sign(low)} / ${sign(high)}`));
-  T.stats.replaceChildren(el('table', { ariaLabel: t('statsTitle') },
-    el('tr', {}, el('th', { scope: 'col' }, t('statsRoll')), rows.map(r => el('th' + (r.n === rolled ? '.now' : ''), { scope: 'col' }, String(r.n)))),
-    el('tr', {}, el('th', { scope: 'row' }, t('statsYou')), rows.map(r => cell(r, r.own, r.own, r.ownCan))),
-    el('tr', {}, el('th', { scope: 'row' }, t('statsOthers')), rows.map(r => cell(r, r.low, r.high, r.othersCan)))));
+  const cell = (r, low, high, can) => el('td' + (high < 0 || (low < 0 && high <= 0) ? '.loss' : high > 0 ? '.gain' : '') + (can ? '' : '.far') + (r.n === rolled ? '.now' : ''), {}, low === high ? sign(low) : el('span.span', {}, el('i', {}, sign(low)), el('i', {}, sign(high))));
+  T.view.classList.toggle('onedie', !g.seats.some(s => has(s, 'thruster'))); // nobody can roll 7 to 12 yet
+  for (const P of T.people) {
+    const rows = T.rows[P.i], own = g.phase !== 'over' && g.turn === P.i, others = g.phase !== 'over' && !own;
+    const head = (label, paths) => el('th', { scope: 'row', title: label }, paths && icon(paths), el('span', {}, label));
+    // Two halves: side by side, or one above the other where the box is narrow.
+    P.stats.replaceChildren(...[rows.slice(0, 6), rows.slice(6)].map(half => el('table', { ariaLabel: `${nameOf(P.id)}: ${t('statsTitle')}` },
+      el('tr', {}, head(t('statsRoll')), half.map(r => el('th' + (r.n === rolled ? '.now' : ''), { scope: 'col' }, String(r.n)))),
+      el('tr' + (own ? '.lit' : ''), {}, head(t(P.mine ? 'statsYou' : 'statsOwn'), DICE), half.map(r => cell(r, r.own, r.own, r.ownCan))),
+      el('tr' + (others ? '.lit' : ''), {}, head(t('statsOthers'), PEOPLE), half.map(r => cell(r, r.low, r.high, r.othersCan))))));
+  }
 }
 
 const middle = node => { const r = node.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };

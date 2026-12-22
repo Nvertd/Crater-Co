@@ -24,7 +24,7 @@ export const STRINGS = {
     gotBank: '{name} earns {n}', gotFrom: '{to} takes {n} from {from}', gotNothing: '{from} has nothing left for {to}', gotParty: '{name} collects {n}', swapped: '{a} swapped {give} for {get}', built: '{name} built {card}',
     waiting: 'Waiting for {names} to rejoin', waitTitle: 'Waiting for players to rejoin', waitText: 'Play resumes when everyone is back.',
     works: 'Works on', type: 'Type', cost: 'Cost', leftNow: 'Left', owned: 'Owned', earnsNow: 'Each earns now', state: 'Status', unfinished: 'not built', credits: '{n} credits', left: '{n} left', town: 'Buildings of {name}', projects: 'Projects of {name}', finished: 'built',
-    statsTitle: 'What each roll earns you', statsRoll: 'Roll', statsYou: 'You roll', statsOthers: 'Others roll',
+    statsTitle: 'What each roll earns you', statsRoll: 'Roll', statsYou: 'You roll', statsOwn: 'Own roll', statsOthers: 'Others roll',
     youWin: 'You win', wins: '{name} wins', winText: 'All four projects are finished', again: 'Play again', backToRoom: 'Back to room', seeBoard: 'See the table', result: 'Result', waitAgain: 'Waiting for the host to start again.',
 
     cards: {
@@ -42,7 +42,7 @@ export const STRINGS = {
     when: { all: 'any roll', own: 'own roll', guest: 'others\u2019 rolls', hub: 'own roll' },
     endGame: 'End game', endSure: 'End this game for everyone?', endText: 'Everyone goes back to the room, and this game is lost.', keepPlaying: 'Keep playing',
     notice_ended: '{name} ended the game', notice_back: '{name} brought everyone back to the room',
-    leave: 'Leave', stay: 'Stay', leaveSure: 'Leave this game?', leaveText: 'You can come back from the home page for 10 minutes.', leaveLast: 'Nobody else is here, so you will need the room code to come back.',
+    allGames: 'All games', leave: 'Leave', stay: 'Stay', leaveSure: 'Leave this game?', leaveText: 'You can come back from the home page for 10 minutes.', leaveLast: 'Nobody else is here, so you will need the room code to come back.',
     connecting: 'Connecting to the room\u2026', reconnecting: 'Connection lost. Reconnecting\u2026', stepServer: 'Reach the game server', stepJoin: 'Join the room',
     attempt: 'Attempt {n}', slow: 'This is taking longer than usual.', whyServer: 'Your browser can\u2019t reach the game server. Check your connection, or try another network.', whyRoom: 'The server answered, but the room didn\u2019t. Try reloading the page.',
     details: 'Connection details', connInfo: 'Connection info', connIntro: 'What this browser saw while connecting. If someone is stuck, send this and their report.',
@@ -82,7 +82,7 @@ export const STRINGS = {
     gotBank: '{name} 賺到 {n}', gotFrom: '{to} 向 {from} 收取 {n}', gotNothing: '{from} 沒錢可以付給 {to}', gotParty: '{name} 收到 {n}', swapped: '{a} 用{give}換到{get}', built: '{name} 蓋了{card}',
     waiting: '等待 {names} 重新加入', waitTitle: '等待玩家重新加入', waitText: '所有人回來後會自動繼續。',
     works: '生效時機', type: '類型', cost: '費用', leftNow: '剩餘', owned: '擁有', earnsNow: '目前每棟收入', state: '狀態', unfinished: '未完成', credits: '{n} 月幣', left: '剩 {n} 張', town: '{name} 的建築', projects: '{name} 的計畫', finished: '已完成',
-    statsTitle: '每個點數會帶來的收入', statsRoll: '點數', statsYou: '你擲出', statsOthers: '別人擲出',
+    statsTitle: '每個點數會帶來的收入', statsRoll: '點數', statsYou: '你擲出', statsOwn: '自己擲出', statsOthers: '別人擲出',
     youWin: '你贏了', wins: '{name} 獲勝', winText: '四項計畫全部完成', again: '再玩一局', backToRoom: '回到房間', seeBoard: '查看桌面', result: '結果', waitAgain: '等待房主開始下一局。',
 
     cards: {
@@ -100,7 +100,7 @@ export const STRINGS = {
     when: { all: '任何人擲骰', own: '自己擲骰', guest: '別人擲骰', hub: '自己擲骰' },
     endGame: '結束遊戲', endSure: '要結束所有人的這一局嗎？', endText: '所有人會回到房間，這一局無法復原。', keepPlaying: '繼續玩',
     notice_ended: '{name} 結束了遊戲', notice_back: '{name} 帶大家回到房間',
-    leave: '離開', stay: '留下', leaveSure: '要離開這一局嗎？', leaveText: '10 分鐘內可以從首頁回來。', leaveLast: '這裡沒有其他人了，之後要輸入房間代碼才能回來。',
+    allGames: '所有遊戲', leave: '離開', stay: '留下', leaveSure: '要離開這一局嗎？', leaveText: '10 分鐘內可以從首頁回來。', leaveLast: '這裡沒有其他人了，之後要輸入房間代碼才能回來。',
     connecting: '正在連線到房間…', reconnecting: '連線中斷，正在重新連線…', stepServer: '連上遊戲伺服器', stepJoin: '加入房間',
     attempt: '第 {n} 次嘗試', slow: '連線時間比平常久。', whyServer: '瀏覽器連不上遊戲伺服器。請檢查網路，或換個網路試試。', whyRoom: '伺服器有回應，但房間沒有。請重新整理頁面。',
     details: '連線細節', connInfo: '連線資訊', connIntro: '這個瀏覽器連線時看到的狀況。如果有人卡住，請把這份和對方的報告一起送出。',

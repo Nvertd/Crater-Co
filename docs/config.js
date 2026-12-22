@@ -3,6 +3,9 @@
 // game server share one address.
 export const WORKER_URL = location.hostname.endsWith('github.io') ? 'https://crater-co.nvertd.workers.dev' : '';
 
+// The page that lists all the games.
+export const GAMES_URL = 'https://nvertd.github.io/Nvertd-Games/';
+
 // Where connection reports and debug logs go. The player confirms each one on GitHub.
 export const REPORT_REPO = 'Nvertd/Crater-Co';
 export const LOG_BRANCH = 'debug-logs'; // separate branch, so saving a log never redeploys the site
