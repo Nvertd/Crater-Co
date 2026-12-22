@@ -244,7 +244,7 @@ function howTo() {
 }
 
 function changeLog() {
-  const day = date => new Intl.DateTimeFormat(language(), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(date));
+  const day = date => new Intl.DateTimeFormat(language(), { year: 'numeric', month: language() === 'en' ? 'short' : 'numeric', day: 'numeric', timeZone: 'UTC' }).format(new Date(date));
   const line = ([date, text], i, all) => el('li', {}, el('time', { dateTime: date }, date === all[i - 1]?.[0] ? '' : day(date)), el('span', {}, text)); // a day is named once
   dialog(el('h2', {}, t('changeLog')), el('ol.timeline', { tabIndex: 0, ariaLabel: t('changeLog') }, t('changes').map(line)),
   close => el('.row', {}, el('button.btn.primary', { onclick: close }, t('close'))));
