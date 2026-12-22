@@ -3,7 +3,7 @@ import { newGame, roll, landed, keep, next, pickPlayer, swap, build, skip, endTu
 import { randomName } from './names.js';
 
 // How long each step stays on screen.
-export const ROLL_MS = 1100, INCOME_MS = 1500, GAP_MS = 200, BUILT_MS = 900, BROKE_MS = 1600;
+export const ROLL_MS = 650, INCOME_MS = 1000, GAP_MS = 200, BUILT_MS = 700, BROKE_MS = 1200;
 const die = () => { // 1 to 6, each equally likely
   const b = new Uint8Array(1);
   do crypto.getRandomValues(b); while (b[0] >= 252);

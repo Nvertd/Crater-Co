@@ -635,7 +635,7 @@ function fly(node, from, to, { ms = 650, wait = 0, grow = 1 } = {}) {
   node.animate([{ transform: at(from, .5), opacity: 0 }, { transform: at(from, 1), opacity: 1, offset: .15 }, { transform: at(mid, 1.15), opacity: 1, offset: .55 }, { transform: at(to, grow), opacity: 1, offset: .95 }, { transform: at(to, grow * .7), opacity: 0 }],
     { duration: ms, delay: wait, easing: 'cubic-bezier(.45, .1, .3, 1)', fill: 'both' }).finished.finally(() => node.remove());
 }
-const FLY_MS = 700;
+const FLY_MS = 480;
 function setCredits(P, n) {
   P.shown = n;
   P.credits.replaceChildren(price(n));
@@ -653,7 +653,7 @@ function play(T, g) {
     for (const [from, to, n] of now.moves) {
       if (!n) continue;
       const a = T.people[from], b = T.people[to], start = middle(a ? a.credits : T.tray), end = middle(b.credits);
-      if (!quick) for (let i = 0; i < Math.min(n, 6); i++) { const m = el('span.moon'); m.innerHTML = CREDIT; fly(m, start, end, { ms: FLY_MS - 100, wait: i * 55 }); }
+      if (!quick) for (let i = 0; i < Math.min(n, 6); i++) { const m = el('span.moon'); m.innerHTML = CREDIT; fly(m, start, end, { ms: FLY_MS - 100, wait: i * 35 }); }
       if (a) { setCredits(a, g.seats[from].credits); bump(a, -n); }
     }
     T.after(quick ? 0 : FLY_MS, () => {
@@ -694,8 +694,8 @@ function drawDice(T, g, myTurn) {
   const s = g.seats[g.turn], waiting = g.phase === 'roll', two = has(s, 'thruster');
   const roll = g.phase === 'rolling', fresh = roll && T.rolled !== g.round;
   if (waiting) { // one die, or a choice of one or two
-    T.one.replaceChildren(newDie(5));
-    T.two.replaceChildren(newDie(3), newDie(4));
+    T.one.replaceChildren(...(two ? ['1\u00d7'] : [newDie(5)]));
+    T.two.replaceChildren('2\u00d7');
     T.two.hidden = !two;
   } else {
     T.two.hidden = true;
@@ -703,7 +703,7 @@ function drawDice(T, g, myTurn) {
     if (fresh) {
       T.rolled = g.round;
       clearInterval(T.spin);
-      const end = Date.now() + ROLL_MS - 350;
+      const end = Date.now() + ROLL_MS - 200;
       const turn = () => {
         const over = Date.now() >= end || still();
         state.game?.dice?.forEach((n, i) => setDie(T.dice[i], over ? n : 1 + Math.floor(Math.random() * 6)));
@@ -722,6 +722,8 @@ function drawDice(T, g, myTurn) {
   for (const b of [T.one, T.two]) { b.classList.toggle('pick', can); b.disabled = !can; }
   T.one.ariaLabel = waiting ? t('rollOne') : g.phase === 'choice' ? t('rollAgain') : roll ? t('rolling') : t('rolled', { n: total(g) });
   T.two.ariaLabel = t('rollTwo');
+  T.one.classList.toggle('times', waiting && two);
+  T.two.classList.add('times');
 }
 
 function statusText(T, g, missing, myTurn) {
@@ -817,12 +819,13 @@ function drawTable() {
   drawInfo();
 
   const [head, small] = statusText(T, g, missing, myTurn);
+  T.status.classList.toggle('big', !missing.length && ['choice', 'income', 'build'].includes(g.phase)); // the roll itself
   T.status.replaceChildren(el('b', {}, head ?? ''), small ? el('small', {}, small) : '');
   const button = (label, onclick, cls = '') => el('button.btn' + cls, { type: 'button', onclick }, label);
   T.extra.replaceChildren(...(over ? [button(t('result'), () => { T.hide = false; T.result.hidden = false; })]
     : !myTurn ? []
     : g.phase === 'choice' ? [button(t('keep', { n: total(g) }), () => act({ t: 'keep' }))]
-    : T.ready ? [button(t('done'), () => act({ t: 'skip' }))]
+    : T.ready ? [button(t('done'), () => act({ t: 'skip' }), '.pass')]
     : T.docking ? [T.give && T.get && button(t('swap'), () => act({ t: 'swap', id: T.get.id, give: T.give, get: T.get.key }), '.primary'), button(t('noSwap'), () => act({ t: 'swap' }))].filter(Boolean)
     : []));
   askHost(T, missing);

@@ -16,7 +16,7 @@ const STRINGS = {
   yourTurn: 'Your turn', turnOf: '{name}\u2019s turn', extra: 'Doubles! One more turn',
   tapRoll: 'Tap the dice to roll', tapRoll2: 'Roll one die or two', rolling: 'Rolling\u2026', rolled: 'Rolled {n}',
   rollOne: 'Roll one die', rollTwo: 'Roll two dice', rollAgain: 'Roll again', keep: 'Keep {n}', choice: 'Tap the dice to roll again', theyChoose: 'Deciding whether to roll again',
-  build: 'Build one thing', theyBuild: 'Choosing what to build', done: 'Build nothing', broke: 'Nothing affordable to build', confirm: 'Build', tapAgain: 'Tap again to build.',
+  build: 'Build one thing', theyBuild: 'Choosing what to build', done: 'Pass', broke: 'Nothing affordable to build', confirm: 'Build', tapAgain: 'Tap again to build.',
   beaconPick: 'Tap the player who pays', theyBeacon: 'Choosing who pays', dockPick: 'Tap one of yours and one of theirs', theyDock: 'Choosing a swap', swap: 'Swap', noSwap: 'No swap',
   gotBank: '{name} earns {n}', gotFrom: '{to} takes {n} from {from}', gotNothing: '{from} has nothing left for {to}', gotParty: '{name} collects {n}', swapped: '{a} swapped {give} for {get}', built: '{name} built {card}',
   waiting: 'Waiting for {names} to rejoin', waitTitle: 'Waiting for players to rejoin', waitText: 'Play resumes when everyone is back.',
@@ -48,7 +48,7 @@ const STRINGS = {
   err_removed: 'The host removed you from the room.', err_bad: 'Could not join. Reload and try again.', err_picture: 'That file could not be read as a picture. Try a JPG or PNG.', err_code: 'Room codes have 5 letters or numbers.',
   rules: [
     ['Goal', 'Be the first to finish all four projects.'],
-    ['Your turn', 'Tap the dice to roll. Every building with that number does its job. Then build one thing, or nothing.'],
+    ['Your turn', 'Tap the dice to roll. Every building with that number does its job. Then build one thing, or pass.'],
     ['Colors', 'Green pays its owner on anyone\u2019s roll. Blue pays only on your own roll. Red takes credits from whoever rolled. Gray hubs work on your own roll, one of each per player.'],
     ['Order', 'Red goes first, starting with the player before the roller. Then green and blue, then hubs. If you run out of credits, you owe nothing.'],
     ['Earnings table', 'Shows what you would gain or lose on every roll, right now. Two numbers mean it depends on who rolls or who they pick. Faded numbers need Twin Thrusters.'],
