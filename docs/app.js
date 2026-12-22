@@ -1,6 +1,6 @@
 import { CARDS, KEYS, PROJECTS, PROJECT_KEYS, MIN_PLAYERS, MAX_PLAYERS, canBuild, has, earns, total, forecast } from './game.js';
 import { connect, playersHere, trace, VERSION } from './net.js';
-import { t } from './strings.js';
+import { t, LANGUAGES, language, setLanguage } from './strings.js';
 import { randomName } from './names.js';
 import { artSvg, kindSvg, CREDIT } from './art.js';
 import { REPORT_REPO, LOG_BRANCH } from './config.js';
@@ -104,6 +104,31 @@ function marketCard(key, tag = 'button') {
   return e;
 }
 
+const GLOBE = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5.5 5.5 5.5 12.5 0 18M12 3c-5.5 5.5-5.5 12.5 0 18"/>';
+// Opens a short list of languages. Choosing one redraws the page in place.
+function languageButton() {
+  const box = el('.language');
+  const close = () => { box.querySelector('.menu')?.remove(); b.ariaExpanded = 'false'; removeEventListener('pointerdown', outside, true); removeEventListener('keydown', escape); };
+  const outside = e => { if (!box.contains(e.target)) close(); };
+  const escape = e => { if (e.key === 'Escape') { close(); b.focus(); } };
+  const b = el('button.link.iconbtn', { type: 'button', title: t('language'), ariaLabel: t('language'), ariaHasPopup: 'true', ariaExpanded: 'false', onclick: () => {
+    if (box.querySelector('.menu')) return close();
+    box.append(el('.menu', {}, Object.entries(LANGUAGES).map(([tag, name]) => el('button', { type: 'button', lang: tag, ariaPressed: String(tag === language()), onclick: () => {
+      close();
+      setLanguage(tag);
+      if (state) {
+        table?.stop();
+        table = null;
+        render();
+      } else home();
+    } }, name))));
+    b.ariaExpanded = 'true';
+    addEventListener('pointerdown', outside, true);
+    addEventListener('keydown', escape);
+  } }, icon(GLOBE));
+  box.append(b);
+  return box;
+}
 function themeButton() {
   const root = document.documentElement;
   const b = el('button.link.iconbtn', { type: 'button', onclick: () => {
@@ -454,7 +479,7 @@ function home(error) {
     err.textContent = t('err_code');
     err.hidden = false;
   };
-  screen(el('.home', {}, el('.corner', {}, themeButton()), el('div.homebox.split', {},
+  screen(el('.home', {}, el('.corner', {}, languageButton(), themeButton()), el('div.homebox.split', {},
     el('.brand', {}, el('.fan', { ariaHidden: 'true' }, ['glow', 'drill', 'tea'].map(k => marketCard(k, 'div'))), el('h1', {}, t('title')), credit(), el('p', {}, t('tagline'))),
     el('.setup', {}, profileFields(draft), err,
     el('.actions', {},
@@ -493,7 +518,7 @@ function lobby() {
   const exit = el('button.link.iconbtn', { type: 'button', title: t('leave'), ariaLabel: t('leave'), onclick: leave }, icon(EXIT));
   screen(el('.home.lobby', {}, el('.corner.left', {}, exit), el('.corner', {}, debugTools(),
     el('button.btn.howto', { type: 'button', onclick: howTo }, t('howTo')),
-    el('button.link.iconbtn', { type: 'button', title: t('connInfo'), ariaLabel: t('connInfo'), onclick: connInfo }, icon(SIGNAL)), themeButton()), el('div.homebox', {},
+    el('button.link.iconbtn', { type: 'button', title: t('connInfo'), ariaLabel: t('connInfo'), onclick: connInfo }, icon(SIGNAL)), languageButton(), themeButton()), el('div.homebox', {},
     el('.share', {},
       el('button.qrbtn', { type: 'button', title: t('copyLink'), ariaLabel: t('copyLink'), onclick: copyLink }, qr(), el('small.muted', {}, t('clickCopy'))),
       el('.coderow', {}, el('h1', {}, code), el('button.iconbtn', { type: 'button', title: t('copyCode'), ariaLabel: t('copyCode'), onclick: copyCode }, icon(COPY)))),
@@ -546,7 +571,7 @@ function buildTable(g) {
   T.place = () => { T.info.classList.toggle('window', !wide.matches); if (wide.matches) T.info.style.top = T.info.style.left = ''; drawInfo(); };
   const others = T.people.filter(P => !P.mine).sort((a, b) => a.order - b.order);
   T.view = el('.game', {},
-    el('header.top', {}, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), themeButton()),
+    el('header.top', {}, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), languageButton(), themeButton()),
     el('.table', {}, el('.others.of' + others.length, {}, others.map(P => P.root)), el('.shelf', {}, T.marketBox, T.info), T.stats = el('.stats'), T.people[mineAt].root));
   screen(T.view);
   return T;
@@ -728,7 +753,7 @@ function drawDice(T, g, myTurn) {
 
 function statusText(T, g, missing, myTurn) {
   const name = nameOf(g.seats[g.turn].id), who = myTurn ? t('yourTurn') : t('turnOf', { name }), n = g.dice && total(g);
-  if (missing.length) return [t('waiting', { names: missing.map(nameOf).join(', ') })];
+  if (missing.length) return [t('waiting', { names: missing.map(nameOf).join(t('sep')) })];
   const label = i => nameOf(g.seats[i].id);
   switch (g.phase) {
     case 'roll': return [g.extra ? t('extra') : who, myTurn ? t(has(g.seats[g.turn], 'thruster') ? 'tapRoll2' : 'tapRoll') : g.extra ? name : ''];

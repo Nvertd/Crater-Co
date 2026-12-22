@@ -11,7 +11,7 @@
   --k-garden: #a5d65c; --k-bot: #ffab5e; --k-dig: #8fd8e8; --k-shop: #f29bb8; --k-lounge: #d3b88f;
   --card: #1e1f22; --card-line: #4f545c;
   --ease: cubic-bezier(.3, .7, .2, 1);
-  font-family: "Red Hat Display", system-ui, sans-serif;
+  font-family: "Red Hat Display", var(--cjk, system-ui), system-ui, sans-serif;
   color: var(--ink); background: var(--bg); font-size: 16px; line-height: 1.45;
 }
 [data-theme="light"] {
@@ -26,6 +26,7 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; }
+:root:lang(zh-Hant) { --cjk: "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei"; line-break: strict; }
 [hidden] { display: none !important; }
 body { min-height: 100dvh; -webkit-tap-highlight-color: transparent; }
 button, input { font: inherit; color: inherit; }
@@ -136,6 +137,11 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 details .log { margin-top: 10px; background: var(--surface); }
 summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 
+.language { position: relative; }
+.menu { position: absolute; right: 0; top: 100%; z-index: 12; display: grid; min-width: 150px; padding: 6px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1.5px var(--line), 0 14px 40px #0008; }
+.menu button { min-height: 44px; padding: 0 14px; border-radius: 8px; text-align: left; font-weight: 700; }
+.menu button:hover { background: var(--raise); }
+.menu button[aria-pressed="true"] { background: var(--line); }
 .setting { display: grid; gap: 8px; }
 .settingrow { display: flex; align-items: center; gap: 6px; }
 .settingrow label { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 600; cursor: pointer; }
@@ -246,8 +252,8 @@ summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 /* Details of one building: a fixed place on large screens, a window on small ones. */
 .details { padding: 14px 16px; border-radius: 14px; background: var(--surface); display: grid; align-content: start; gap: 10px; font-size: .9375rem; line-height: 1.35; }
 .details.empty { visibility: hidden; } /* keeps its place, so nothing moves */
-.dhead { display: flex; align-items: center; gap: 10px; }
-.dhead .art { width: 52px; height: 52px; flex: none; }
+.dhead { display: flex; align-items: center; gap: 8px; }
+.dhead .art { width: 44px; height: 44px; flex: none; }
 .dhead b, .dhead .on { display: block; line-height: 1.2; }
 .dhead b { font-size: 1.0625rem; font-weight: 800; }
 .dhead .on { color: var(--c); font-size: 1.25rem; font-weight: 800; font-variant-numeric: lining-nums; }
@@ -398,3 +404,6 @@ dialog dt { font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; } }
 /* A long name still fits beside the market. */
 @media (min-width: 861px) and (max-width: 1320px) { .status b { font-size: .75rem; } .status.big b { font-size: 1.125rem; } .extra .btn { min-height: 30px; } }
+/* Chinese names stay on one line, clear of the type icons. */
+:root:lang(zh-Hant) .dhead b { font-size: 1rem; white-space: nowrap; }
+@media (max-width: 860px) { :root:lang(zh-Hant) .card .title { font-size: .625rem; } }

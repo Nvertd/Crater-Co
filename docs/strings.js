@@ -1,62 +1,139 @@
-// All text lives here. Other languages come once the design has settled.
-const STRINGS = {
-  title: 'Crater Co', tagline: 'Roll the dice. Grow your moon colony.', madeBy: 'Dice economy inspired by Machi Koro, designed by Masao Suganuma.\nmade by {maker} with {claude}',
-  toLight: 'Switch to light mode', toDark: 'Switch to dark mode',
-  yourName: 'Your name', namePlaceholder: 'Name', nameRule: 'English letters and numbers, up to {n}', randomName: 'Random name', changePicture: 'Change picture', removePicture: 'Remove picture',
-  createRoom: 'Create a room', roomCode: 'Room code', join: 'Join', joinRoom: 'Join room {code}', backTo: 'Back to room {code}',
-  howTo: 'How to play', rulesShort: 'Rules', settings: 'Settings', save: 'Save', cancel: 'Cancel', close: 'Close', profile: 'Your profile', editProfile: 'Edit your profile',
-  copyLink: 'Copy invite link', clickCopy: 'Click to copy link', copyCode: 'Copy room code', codeCopied: 'Room code copied', copied: 'Link copied', qrLabel: 'QR code that opens the invite link for room {code}',
-  goesFirst: 'Who goes first', random: 'Random', host: 'Host', offline: 'Offline', openSeat: 'Open seat', removePlayer: 'Remove {name}',
-  start: 'Start game', needPlayers: 'Invite at least one friend to start.', waitHost: 'Waiting for {name} to start the game.',
-  debug: 'Debug mode', debugWhat: 'What debug mode does', debugOn: 'Debug', getLog: 'Debug log',
-  debugInfo: 'Records moves, connections, errors and each player\u2019s browser, without names. Nothing is sent until the host saves the log to GitHub, where it is public.',
-  logIntro: 'Everything recorded in this room so far. It will be public once saved.', logSave: 'Save to GitHub', logDownload: 'Download', logUpload: 'Open GitHub upload',
-  logLong: 'This log is too long to hand over directly. Download it, then drop the file on the GitHub upload page.',
+// All text lives here, one block per language. To add a language, copy the `en`
+// block, translate the values, and list it in LANGUAGES and matchLanguage below.
+export const STRINGS = {
+  en: {
+    sep: ', ', title: 'Crater Co', tagline: 'Roll the dice. Grow your moon colony.', madeBy: 'Dice economy inspired by Machi Koro, designed by Masao Suganuma.\nmade by {maker} with {claude}',
+    toLight: 'Switch to light mode', toDark: 'Switch to dark mode', language: 'Language',
+    yourName: 'Your name', namePlaceholder: 'Name', nameRule: 'English letters and numbers, up to {n}', randomName: 'Random name', changePicture: 'Change picture', removePicture: 'Remove picture',
+    createRoom: 'Create a room', roomCode: 'Room code', join: 'Join', joinRoom: 'Join room {code}', backTo: 'Back to room {code}',
+    howTo: 'How to play', rulesShort: 'Rules', settings: 'Settings', save: 'Save', cancel: 'Cancel', close: 'Close', profile: 'Your profile', editProfile: 'Edit your profile',
+    copyLink: 'Copy invite link', clickCopy: 'Click to copy link', copyCode: 'Copy room code', codeCopied: 'Room code copied', copied: 'Link copied', qrLabel: 'QR code that opens the invite link for room {code}',
+    goesFirst: 'Who goes first', random: 'Random', host: 'Host', offline: 'Offline', openSeat: 'Open seat', removePlayer: 'Remove {name}',
+    start: 'Start game', needPlayers: 'Invite at least one friend to start.', waitHost: 'Waiting for {name} to start the game.',
+    debug: 'Debug mode', debugWhat: 'What debug mode does', debugOn: 'Debug', getLog: 'Debug log',
+    debugInfo: 'Records moves, connections, errors and each player\u2019s browser, without names. Nothing is sent until the host saves the log to GitHub, where it is public.',
+    logIntro: 'Everything recorded in this room so far. It will be public once saved.', logSave: 'Save to GitHub', logDownload: 'Download', logUpload: 'Open GitHub upload',
+    logLong: 'This log is too long to hand over directly. Download it, then drop the file on the GitHub upload page.',
 
-  yourTurn: 'Your turn', turnOf: '{name}\u2019s turn', extra: 'Doubles! One more turn',
-  tapRoll: 'Tap the dice to roll', tapRoll2: 'Roll one die or two', rolling: 'Rolling\u2026', rolled: 'Rolled {n}',
-  rollOne: 'Roll one die', rollTwo: 'Roll two dice', rollAgain: 'Roll again', keep: 'Keep {n}', choice: 'Tap the dice to roll again', theyChoose: 'Deciding whether to roll again',
-  build: 'Build one thing', theyBuild: 'Choosing what to build', done: 'Pass', broke: 'Nothing affordable to build', confirm: 'Build', tapAgain: 'Tap again to build.',
-  beaconPick: 'Tap the player who pays', theyBeacon: 'Choosing who pays', dockPick: 'Tap one of yours and one of theirs', theyDock: 'Choosing a swap', swap: 'Swap', noSwap: 'No swap',
-  gotBank: '{name} earns {n}', gotFrom: '{to} takes {n} from {from}', gotNothing: '{from} has nothing left for {to}', gotParty: '{name} collects {n}', swapped: '{a} swapped {give} for {get}', built: '{name} built {card}',
-  waiting: 'Waiting for {names} to rejoin', waitTitle: 'Waiting for players to rejoin', waitText: 'Play resumes when everyone is back.',
-  works: 'Works on', type: 'Type', cost: 'Cost', leftNow: 'Left', owned: 'Owned', earnsNow: 'Each earns now', state: 'Status', unfinished: 'not built', credits: '{n} credits', left: '{n} left', town: 'Buildings of {name}', projects: 'Projects of {name}', finished: 'built',
-  statsTitle: 'What each roll earns you', statsRoll: 'Roll', statsYou: 'You roll', statsOthers: 'Others roll',
-  youWin: 'You win', wins: '{name} wins', winText: 'All four projects are finished', again: 'Play again', backToRoom: 'Back to room', seeBoard: 'See the table', result: 'Result', waitAgain: 'Waiting for the host to start again.',
+    yourTurn: 'Your turn', turnOf: '{name}\u2019s turn', extra: 'Doubles! One more turn',
+    tapRoll: 'Tap the dice to roll', tapRoll2: 'Roll one die or two', rolling: 'Rolling\u2026', rolled: 'Rolled {n}',
+    rollOne: 'Roll one die', rollTwo: 'Roll two dice', rollAgain: 'Roll again', keep: 'Keep {n}', choice: 'Tap the dice to roll again', theyChoose: 'Deciding whether to roll again',
+    build: 'Build one thing', theyBuild: 'Choosing what to build', done: 'Pass', broke: 'Nothing affordable to build', confirm: 'Build', tapAgain: 'Tap again to build.',
+    beaconPick: 'Tap the player who pays', theyBeacon: 'Choosing who pays', dockPick: 'Tap one of yours and one of theirs', theyDock: 'Choosing a swap', swap: 'Swap', noSwap: 'No swap',
+    gotBank: '{name} earns {n}', gotFrom: '{to} takes {n} from {from}', gotNothing: '{from} has nothing left for {to}', gotParty: '{name} collects {n}', swapped: '{a} swapped {give} for {get}', built: '{name} built {card}',
+    waiting: 'Waiting for {names} to rejoin', waitTitle: 'Waiting for players to rejoin', waitText: 'Play resumes when everyone is back.',
+    works: 'Works on', type: 'Type', cost: 'Cost', leftNow: 'Left', owned: 'Owned', earnsNow: 'Each earns now', state: 'Status', unfinished: 'not built', credits: '{n} credits', left: '{n} left', town: 'Buildings of {name}', projects: 'Projects of {name}', finished: 'built',
+    statsTitle: 'What each roll earns you', statsRoll: 'Roll', statsYou: 'You roll', statsOthers: 'Others roll',
+    youWin: 'You win', wins: '{name} wins', winText: 'All four projects are finished', again: 'Play again', backToRoom: 'Back to room', seeBoard: 'See the table', result: 'Result', waitAgain: 'Waiting for the host to start again.',
 
-  cards: {
-    moss: 'Moss Bed', kennel: 'Bot Kennel', hatch: 'Snack Hatch', tea: 'Tea Airlock', locker: 'Supply Locker', quarry: 'Dust Quarry',
-    party: 'Eclipse Party', beacon: 'Toll Beacon', dock: 'Barter Dock', works: 'Rover Works', foundry: 'Glass Foundry', drill: 'Ice Drill',
-    diner: 'Zero-G Diner', glow: 'Glow Garden', soup: 'Soup Reactor',
-    thruster: 'Twin Thrusters', neon: 'Neon Dome', echo: 'Echo Canyon', gravity: 'Gravity Dial',
+    cards: {
+      moss: 'Moss Bed', kennel: 'Bot Kennel', hatch: 'Snack Hatch', tea: 'Tea Airlock', locker: 'Supply Locker', quarry: 'Dust Quarry',
+      party: 'Eclipse Party', beacon: 'Toll Beacon', dock: 'Barter Dock', works: 'Rover Works', foundry: 'Glass Foundry', drill: 'Ice Drill',
+      diner: 'Zero-G Diner', glow: 'Glow Garden', soup: 'Soup Reactor',
+      thruster: 'Twin Thrusters', neon: 'Neon Dome', echo: 'Echo Canyon', gravity: 'Gravity Dial',
+    },
+    kinds: { garden: 'garden', bot: 'bot', shop: 'shop', lounge: 'lounge', dig: 'dig', plant: 'plant', hub: 'hub' },
+    does: {
+      all: 'Earns {n} on anyone\u2019s roll.', own: 'Earns {n} on your roll.', per: 'On your roll, earns {n} for each {kind} you own.', guest: 'Takes {n} from anyone else who rolls it.',
+      party: 'On your roll, every other player gives you 2.', beacon: 'On your roll, one player you choose gives you 5.', dock: 'On your roll, you may swap a building with another player. Hubs can\u2019t move.',
+      thruster: 'You may roll two dice.', neon: 'Your shops and lounges earn 1 more each.', echo: 'Rolling doubles gives you another turn.', gravity: 'Once per turn, you may roll again.',
+    },
+    when: { all: 'any roll', own: 'own roll', guest: 'others\u2019 rolls', hub: 'own roll' },
+    endGame: 'End game', endSure: 'End this game for everyone?', endText: 'Everyone goes back to the room, and this game is lost.', keepPlaying: 'Keep playing',
+    notice_ended: '{name} ended the game', notice_back: '{name} brought everyone back to the room',
+    leave: 'Leave', stay: 'Stay', leaveSure: 'Leave this game?', leaveText: 'You can come back from the home page for 10 minutes.', leaveLast: 'Nobody else is here, so you will need the room code to come back.',
+    connecting: 'Connecting to the room\u2026', reconnecting: 'Connection lost. Reconnecting\u2026', stepServer: 'Reach the game server', stepJoin: 'Join the room',
+    attempt: 'Attempt {n}', slow: 'This is taking longer than usual.', whyServer: 'Your browser can\u2019t reach the game server. Check your connection, or try another network.', whyRoom: 'The server answered, but the room didn\u2019t. Try reloading the page.',
+    details: 'Connection details', connInfo: 'Connection info', connIntro: 'What this browser saw while connecting. If someone is stuck, send this and their report.',
+    copyReport: 'Copy report', sendReport: 'Send to GitHub', reportCopied: 'Report copied', reportNote: 'No names or network addresses are included. Sending needs a GitHub account, and the report will be public.',
+    err_missing: 'There is no open room with that code. Check it with your host.', err_playing: 'That room is in the middle of a game. Ask the host to return to the room, then join.', err_full: 'That room already has 4 players.',
+    err_removed: 'The host removed you from the room.', err_bad: 'Could not join. Reload and try again.', err_picture: 'That file could not be read as a picture. Try a JPG or PNG.', err_code: 'Room codes have 5 letters or numbers.',
+    rules: [
+      ['Goal', 'Be the first to finish all four projects.'],
+      ['Your turn', 'Tap the dice to roll. Every building with that number does its job. Then build one thing, or pass.'],
+      ['Colors', 'Green pays its owner on anyone\u2019s roll. Blue pays only on your own roll. Red takes credits from whoever rolled. Gray hubs work on your own roll, one of each per player.'],
+      ['Order', 'Red goes first, starting with the player before the roller. Then green and blue, then hubs. If you run out of credits, you owe nothing.'],
+      ['Earnings table', 'Shows what you would gain or lose on every roll, right now. Two numbers mean it depends on who rolls or who they pick. Faded numbers need Twin Thrusters.'],
+      ['Icons', 'Small icons mark building types. A card showing 2\u00d7 and an icon pays 2 for each building you own with that icon.'],
+      ['Building', 'Tap a yellow card to read it, then tap it again to build it.'],
+    ],
   },
-  kinds: { garden: 'garden', bot: 'bot', shop: 'shop', lounge: 'lounge', dig: 'dig', plant: 'plant', hub: 'hub' },
-  does: {
-    all: 'Earns {n} on anyone\u2019s roll.', own: 'Earns {n} on your roll.', per: 'On your roll, earns {n} for each {kind} you own.', guest: 'Takes {n} from anyone else who rolls it.',
-    party: 'On your roll, every other player gives you 2.', beacon: 'On your roll, one player you choose gives you 5.', dock: 'On your roll, you may swap a building with another player. Hubs can\u2019t move.',
-    thruster: 'You may roll two dice.', neon: 'Your shops and lounges earn 1 more each.', echo: 'Rolling doubles gives you another turn.', gravity: 'Once per turn, you may roll again.',
+  'zh-Hant': {
+    sep: '、', title: 'Crater Co', tagline: '擲骰子，打造你的月球殖民地。', madeBy: '骰子經濟玩法的靈感來自菅沼正夫設計的《Machi Koro》。\n由 {maker} 與 {claude} 共同製作',
+    toLight: '切換為淺色模式', toDark: '切換為深色模式', language: '語言',
+    yourName: '你的名字', namePlaceholder: '名字', nameRule: '只能用英文字母和數字，最多 {n} 個字', randomName: '隨機名字', changePicture: '更換頭像', removePicture: '移除頭像',
+    createRoom: '建立房間', roomCode: '房間代碼', join: '加入', joinRoom: '加入房間 {code}', backTo: '回到房間 {code}',
+    howTo: '玩法說明', rulesShort: '規則', settings: '設定', save: '儲存', cancel: '取消', close: '關閉', profile: '個人資料', editProfile: '編輯個人資料',
+    copyLink: '複製邀請連結', clickCopy: '點一下複製連結', copyCode: '複製房間代碼', codeCopied: '已複製房間代碼', copied: '已複製連結', qrLabel: '房間 {code} 的邀請連結 QR 碼',
+    goesFirst: '誰先開始', random: '隨機', host: '房主', offline: '離線', openSeat: '空位', removePlayer: '移除 {name}',
+    start: '開始遊戲', needPlayers: '至少邀請一位朋友才能開始。', waitHost: '等待 {name} 開始遊戲。',
+    debug: '除錯模式', debugWhat: '除錯模式的用途', debugOn: '除錯中', getLog: '除錯紀錄',
+    debugInfo: '記錄遊戲動作、連線、錯誤和每位玩家的瀏覽器資訊，不含名字。房主把紀錄存到 GitHub 之前，不會送出任何內容；存上去之後任何人都看得到。',
+    logIntro: '這個房間到目前為止的所有紀錄。儲存後會公開。', logSave: '存到 GitHub', logDownload: '下載', logUpload: '開啟 GitHub 上傳頁',
+    logLong: '這份紀錄太長，無法直接帶過去。請先下載，再把檔案拖到 GitHub 上傳頁。',
+
+    yourTurn: '輪到你了', turnOf: '輪到 {name}', extra: '兩顆同點！再來一回合',
+    tapRoll: '點骰子來擲', tapRoll2: '選擇擲一顆或兩顆', rolling: '擲骰中…', rolled: '擲出 {n}',
+    rollOne: '擲一顆骰子', rollTwo: '擲兩顆骰子', rollAgain: '重擲', keep: '保留 {n}', choice: '點骰子可以重擲', theyChoose: '正在決定要不要重擲',
+    build: '選一項來蓋', theyBuild: '正在選擇要蓋什麼', done: '跳過', broke: '沒有蓋得起的項目', confirm: '建造', tapAgain: '再點一次就建造。',
+    beaconPick: '點選要付錢的玩家', theyBeacon: '正在選擇誰要付錢', dockPick: '點選自己和對方各一棟', theyDock: '正在選擇要交換的建築', swap: '交換', noSwap: '不交換',
+    gotBank: '{name} 賺到 {n}', gotFrom: '{to} 向 {from} 收取 {n}', gotNothing: '{from} 沒錢可以付給 {to}', gotParty: '{name} 收到 {n}', swapped: '{a} 用{give}換到{get}', built: '{name} 蓋了{card}',
+    waiting: '等待 {names} 重新加入', waitTitle: '等待玩家重新加入', waitText: '所有人回來後會自動繼續。',
+    works: '生效時機', type: '類型', cost: '費用', leftNow: '剩餘', owned: '擁有', earnsNow: '目前每棟收入', state: '狀態', unfinished: '未完成', credits: '{n} 月幣', left: '剩 {n} 張', town: '{name} 的建築', projects: '{name} 的計畫', finished: '已完成',
+    statsTitle: '每個點數會帶來的收入', statsRoll: '點數', statsYou: '你擲出', statsOthers: '別人擲出',
+    youWin: '你贏了', wins: '{name} 獲勝', winText: '四項計畫全部完成', again: '再玩一局', backToRoom: '回到房間', seeBoard: '查看桌面', result: '結果', waitAgain: '等待房主開始下一局。',
+
+    cards: {
+      moss: '苔蘚床', kennel: '機器狗屋', hatch: '點心窗口', tea: '氣閘茶館', locker: '補給櫃', quarry: '月塵採集場',
+      party: '月蝕派對', beacon: '收費信標', dock: '交換碼頭', works: '月球車工坊', foundry: '玻璃熔爐', drill: '冰層鑽機',
+      diner: '無重力餐廳', glow: '螢光花園', soup: '濃湯反應爐',
+      thruster: '雙推進器', neon: '霓虹穹頂', echo: '回音峽谷', gravity: '重力旋鈕',
+    },
+    kinds: { garden: '園地', bot: '機器人', shop: '商店', lounge: '休憩所', dig: '採掘', plant: '工廠', hub: '樞紐' },
+    does: {
+      all: '任何人擲出時，獲得 {n}。', own: '你擲出時，獲得 {n}。', per: '你擲出時，每擁有一棟{kind}建築獲得 {n}。', guest: '別人擲出時，向對方收取 {n}。',
+      party: '你擲出時，其他玩家各給你 2。', beacon: '你擲出時，選一位玩家給你 5。', dock: '你擲出時，可以和一位玩家交換一棟建築。樞紐不能交換。',
+      thruster: '可以選擇擲兩顆骰子。', neon: '你的商店和休憩所每棟多賺 1。', echo: '擲出兩顆同點時，再進行一回合。', gravity: '每回合可以重擲一次。',
+    },
+    when: { all: '任何人擲骰', own: '自己擲骰', guest: '別人擲骰', hub: '自己擲骰' },
+    endGame: '結束遊戲', endSure: '要結束所有人的這一局嗎？', endText: '所有人會回到房間，這一局無法復原。', keepPlaying: '繼續玩',
+    notice_ended: '{name} 結束了遊戲', notice_back: '{name} 帶大家回到房間',
+    leave: '離開', stay: '留下', leaveSure: '要離開這一局嗎？', leaveText: '10 分鐘內可以從首頁回來。', leaveLast: '這裡沒有其他人了，之後要輸入房間代碼才能回來。',
+    connecting: '正在連線到房間…', reconnecting: '連線中斷，正在重新連線…', stepServer: '連上遊戲伺服器', stepJoin: '加入房間',
+    attempt: '第 {n} 次嘗試', slow: '連線時間比平常久。', whyServer: '瀏覽器連不上遊戲伺服器。請檢查網路，或換個網路試試。', whyRoom: '伺服器有回應，但房間沒有。請重新整理頁面。',
+    details: '連線細節', connInfo: '連線資訊', connIntro: '這個瀏覽器連線時看到的狀況。如果有人卡住，請把這份和對方的報告一起送出。',
+    copyReport: '複製報告', sendReport: '送到 GitHub', reportCopied: '已複製報告', reportNote: '不包含名字或網路位址。送出需要 GitHub 帳號，而且報告會公開。',
+    err_missing: '找不到這個代碼的房間，請向房主確認。', err_playing: '這個房間正在遊戲中。請房主先回到房間，你再加入。', err_full: '這個房間已經有 4 位玩家。',
+    err_removed: '房主把你移出了房間。', err_bad: '無法加入，請重新整理再試一次。', err_picture: '無法讀取這個圖片檔，請改用 JPG 或 PNG。', err_code: '房間代碼是 5 個英文字母或數字。',
+    rules: [
+      ['目標', '最先完成四項計畫的玩家獲勝。'],
+      ['輪到你時', '點骰子來擲，所有符合點數的建築都會生效。接著蓋一項，或是跳過。'],
+      ['顏色', '綠色：任何人擲出，擁有者都有收入。藍色：只有自己擲出才有收入。紅色：向擲骰的人收錢。灰色樞紐：自己擲出才生效，每種只能有一棟。'],
+      ['順序', '先結算紅色，從擲骰者的上一位玩家開始；再來是綠色和藍色，最後是樞紐。錢不夠付時，付到沒有為止，不會欠債。'],
+      ['收入表', '顯示現在擲出每個點數時，你會賺多少或付多少。出現兩個數字，表示結果取決於誰擲骰，或對方選擇誰。變淡的數字要有雙推進器才擲得到。'],
+      ['圖示', '小圖示代表建築類型。卡片上寫著 2× 加圖示，表示你每擁有一棟該圖示的建築，就獲得 2。'],
+      ['建造', '點一下黃框的卡片查看內容，再點一次就建造。'],
+    ],
   },
-  when: { all: 'any roll', own: 'own roll', guest: 'others\u2019 rolls', hub: 'own roll' },
-  endGame: 'End game', endSure: 'End this game for everyone?', endText: 'Everyone goes back to the room, and this game is lost.', keepPlaying: 'Keep playing',
-  notice_ended: '{name} ended the game', notice_back: '{name} brought everyone back to the room',
-  leave: 'Leave', stay: 'Stay', leaveSure: 'Leave this game?', leaveText: 'You can come back from the home page for 10 minutes.', leaveLast: 'Nobody else is here, so you will need the room code to come back.',
-  connecting: 'Connecting to the room\u2026', reconnecting: 'Connection lost. Reconnecting\u2026', stepServer: 'Reach the game server', stepJoin: 'Join the room',
-  attempt: 'Attempt {n}', slow: 'This is taking longer than usual.', whyServer: 'Your browser can\u2019t reach the game server. Check your connection, or try another network.', whyRoom: 'The server answered, but the room didn\u2019t. Try reloading the page.',
-  details: 'Connection details', connInfo: 'Connection info', connIntro: 'What this browser saw while connecting. If someone is stuck, send this and their report.',
-  copyReport: 'Copy report', sendReport: 'Send to GitHub', reportCopied: 'Report copied', reportNote: 'No names or network addresses are included. Sending needs a GitHub account, and the report will be public.',
-  err_missing: 'There is no open room with that code. Check it with your host.', err_playing: 'That room is in the middle of a game. Ask the host to return to the room, then join.', err_full: 'That room already has 4 players.',
-  err_removed: 'The host removed you from the room.', err_bad: 'Could not join. Reload and try again.', err_picture: 'That file could not be read as a picture. Try a JPG or PNG.', err_code: 'Room codes have 5 letters or numbers.',
-  rules: [
-    ['Goal', 'Be the first to finish all four projects.'],
-    ['Your turn', 'Tap the dice to roll. Every building with that number does its job. Then build one thing, or pass.'],
-    ['Colors', 'Green pays its owner on anyone\u2019s roll. Blue pays only on your own roll. Red takes credits from whoever rolled. Gray hubs work on your own roll, one of each per player.'],
-    ['Order', 'Red goes first, starting with the player before the roller. Then green and blue, then hubs. If you run out of credits, you owe nothing.'],
-    ['Earnings table', 'Shows what you would gain or lose on every roll, right now. Two numbers mean it depends on who rolls or who they pick. Faded numbers need Twin Thrusters.'],
-    ['Icons', 'Small icons mark building types. A card showing 2\u00d7 and an icon pays 2 for each building you own with that icon.'],
-    ['Building', 'Tap a yellow card to read it, then tap it again to build it.'],
-  ],
 };
+export const LANGUAGES = { en: 'English', 'zh-Hant': '繁體中文' };
+const KEY = 'crater-co:lang';
+// Which of our languages suits a browser language such as zh-TW.
+export const matchLanguage = tag => (/^zh\b/i.test(tag) ? 'zh-Hant' : /^en\b/i.test(tag) ? 'en' : null);
+let current = 'en';
+export const language = () => current;
+export function setLanguage(tag, keep = true) {
+  if (!Object.hasOwn(STRINGS, tag)) return;
+  current = tag;
+  if (globalThis.document) document.documentElement.lang = tag;
+  if (keep) try { localStorage.setItem(KEY, tag); } catch {}
+}
+let saved;
+try { saved = globalThis.localStorage?.getItem(KEY); } catch {}
+// The player's own choice first, then the device's languages in order.
+setLanguage(Object.hasOwn(STRINGS, saved ?? '') ? saved : (globalThis.navigator?.languages ?? []).map(matchLanguage).find(Boolean) ?? 'en', false);
+
 export const t = (key, vars = {}) => {
-  const s = STRINGS[key] ?? key;
+  const s = STRINGS[current][key] ?? STRINGS.en[key] ?? key;
   return typeof s === 'string' ? s.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m) : s;
 };

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import * as G from '../docs/game.js';
 import { Room, cleanName } from '../docs/room.js';
 import { FIRST, SECOND, randomName } from '../docs/names.js';
+import { STRINGS, LANGUAGES, matchLanguage } from '../docs/strings.js';
 import { stamped } from '../stamp.js';
 
 const rnd = n => Math.floor(Math.random() * n);
@@ -265,4 +266,16 @@ test('the earnings table matches what the rolls really do', () => {
     assert.equal(JSON.stringify(t), before);
     assert.deepEqual(got, [real[0], Math.min(real[1], real[2]), Math.max(real[1], real[2])]);
   }
+});
+
+test('every language has every text, with the same blanks', () => {
+  const flat = (o, at = '') => Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' ? flat(v, at + k + '.') : [[at + k, v]]));
+  const blanks = v => (v.match(/\{\w+\}/g) ?? []).sort().join();
+  assert.deepEqual(Object.keys(STRINGS), Object.keys(LANGUAGES));
+  for (const tag of Object.keys(LANGUAGES)) {
+    const own = new Map(flat(STRINGS[tag])), en = flat(STRINGS.en);
+    assert.deepEqual([...own.keys()].sort(), en.map(([k]) => k).sort(), tag);
+    for (const [k, v] of en) assert.equal(blanks(own.get(k)), blanks(v), `${tag} ${k}`);
+  }
+  assert.deepEqual(['zh-TW', 'zh', 'en-GB', 'fr'].map(matchLanguage), ['zh-Hant', 'zh-Hant', 'en', null]);
 });

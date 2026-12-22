@@ -22,7 +22,7 @@ Durable Object per room rolls the dice and checks every move.
 | `docs/room.js` | The referee: players, turns, timing |
 | `docs/net.js` | Connection to the server |
 | `docs/app.js`, `docs/style.css`, `docs/art.js` | Interface and drawings |
-| `docs/strings.js` | All text |
+| `docs/strings.js` | All text, in English and Traditional Chinese |
 | `worker/index.js` | Cloudflare wrapper around `room.js` |
 
     npm install
