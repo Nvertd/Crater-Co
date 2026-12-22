@@ -536,8 +536,12 @@ let advanced = false;
 function levelPicker(host) {
   const { level, traits } = state, name = n => (n ? t('levelOf', { n }) : t('custom'));
   if (!host) return el('.first-shown', {}, el('span.muted', {}, t('botLevel')), el('span.choice', {}, name(level)));
-  const slider = (id, label, min, max, value, say, send) => el('.slider', {}, el('.ticks', { ariaHidden: 'true' }, Array.from({ length: max - min + 1 }, () => el('i'))),
-    el('input.notches', { type: 'range', id, min, max, step: 1, value, ariaLabel: label, oninput: e => say(Number(e.target.value)), onchange: e => send(Number(e.target.value)) }));
+  const slider = (id, label, min, max, value, say, send) => {
+    const ticks = el('.ticks', { ariaHidden: 'true' }, Array.from({ length: max - min + 1 }, () => el('i')));
+    const fill = n => { ticks.style.setProperty('--at', (n - min) / (max - min)); [...ticks.children].forEach((x, i) => x.classList.toggle('past', i + min < n)); }; // colored up to the thumb
+    fill(value);
+    return el('.slider', {}, ticks, el('input.notches', { type: 'range', id, min, max, step: 1, value, ariaLabel: label, oninput: e => { fill(Number(e.target.value)); say(Number(e.target.value)); }, onchange: e => send(Number(e.target.value)) }));
+  };
   const shown = el('b', {}, name(level)), text = t('traits');
   const main = slider('level', t('botLevel'), 1, 5, level ?? 3, n => { shown.textContent = name(n); main.classList.remove('off'); }, n => net.send({ t: 'level', level: n }));
   main.classList.toggle('off', !level);
