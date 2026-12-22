@@ -21,7 +21,7 @@ export const STRINGS = {
     copyLink: 'Copy invite link', clickCopy: 'Click to copy link', copyCode: 'Copy room code', codeCopied: 'Room code copied', copied: 'Link copied', qrLabel: 'QR code that opens the invite link for room {code}',
     edition: 'Edition', edition1: 'First edition', edition2: 'Second edition', editionFrom: 'Plays like Machi Koro 2', editionBits: ['Changing market', 'Shared landmarks', 'Two dice anytime', 'Build 3 to win'], byMarks: '3 landmarks',
     winBy: 'How to win', byProjects: 'All 4 projects', byCredits: 'Credits', goalLabel: 'Credits needed to win', goalLess: 'Fewer', goalMore: 'More', goalHint: 'First to reach it', winCredits: 'First to hold {n} credits',
-    goesFirst: 'Who goes first', random: 'Random', host: 'Host', offline: 'Offline', openSeat: 'Open seat', addBot: 'Add a bot', bot: 'Bot', botLevel: 'Bot difficulty', levelOf: '{n} of 5', custom: 'Custom', advanced: 'Advanced',
+    goesFirst: 'Who goes first', random: 'Random', host: 'Host', offline: 'Offline', openSeat: 'Open seat', addBot: 'Add bot', bot: 'Bot', botLevel: 'Bot difficulty', levelOf: '{n} of 5', custom: 'Custom', advanced: 'Advanced',
     traits: {
       planning: ['Planning', 'Plans to win instead of grabbing quick pay'], odds: ['Rough math', 'Wrongly favors some buildings'], recent: ['Recent luck', 'Chases numbers that just came up'],
       slips: ['Slips', 'Picks a weaker option in close calls'], habit: ['Personality', 'Greedy, cautious or vengeful'], grudge: ['Grudges', 'Makes whoever took from it pay'],
@@ -115,7 +115,7 @@ export const STRINGS = {
     copyLink: '複製邀請連結', clickCopy: '點一下複製連結', copyCode: '複製房間代碼', codeCopied: '已複製房間代碼', copied: '已複製連結', qrLabel: '房間 {code} 的邀請連結 QR 碼',
     edition: '版本', edition1: '第一版', edition2: '第二版', editionFrom: '玩法同《Machi Koro 2》', editionBits: ['市場不斷變動', '地標共用', '一開始就能擲兩顆', '蓋 3 座獲勝'], byMarks: '3 座地標',
     winBy: '獲勝條件', byProjects: '完成 4 項計畫', byCredits: '累積月幣', goalLabel: '獲勝所需的月幣', goalLess: '減少', goalMore: '增加', goalHint: '最先持有這個數量', winCredits: '最先持有 {n} 月幣',
-    goesFirst: '誰先開始', random: '隨機', host: '房主', offline: '離線', openSeat: '空位', addBot: '加入電腦玩家', bot: '電腦玩家', botLevel: '電腦難度', levelOf: '{n} / 5', custom: '自訂', advanced: '進階設定',
+    goesFirst: '誰先開始', random: '隨機', host: '房主', offline: '離線', openSeat: '空位', addBot: '加入電腦', bot: '電腦玩家', botLevel: '電腦難度', levelOf: '{n} / 5', custom: '自訂', advanced: '進階設定',
     traits: {
       planning: ['規劃', '為獲勝布局，不貪圖眼前收入'], odds: ['估算誤差', '高估某些建築的價值'], recent: ['追逐手氣', '偏愛剛擲出過的點數'],
       slips: ['失誤', '選擇接近時會挑到較差的'], habit: ['個性', '貪心、謹慎或記仇'], grudge: ['記仇', '找拿過它錢的人付帳'],
