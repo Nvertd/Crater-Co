@@ -1,0 +1,34 @@
+# Crater Co
+
+An online dice game for 2 to 4 friends, made by Nvertd with Claude. Roll the dice, collect credits,
+and be the first to finish all four projects of your moon colony.
+
+Play: https://nvertd.github.io/Crater-Co/
+
+## Credit
+
+The dice economy is inspired by **Machi Koro**, designed by **Masao Suganuma**. Crater Co is an
+unofficial, independent game with its own name, theme, artwork, wording and code. It is not affiliated
+with or endorsed by the makers of Machi Koro. If you enjoy it, please buy the original.
+
+## How it is built
+
+The page in `docs/` is served by GitHub Pages as it is, with no build step. A Cloudflare Worker with one
+Durable Object per room rolls the dice and checks every move.
+
+| File | What it does |
+|---|---|
+| `docs/game.js` | Rules, prices and payouts |
+| `docs/room.js` | The referee: players, turns, timing |
+| `docs/net.js` | Connection to the server |
+| `docs/app.js`, `docs/style.css`, `docs/art.js` | Interface and drawings |
+| `docs/strings.js` | All text |
+| `worker/index.js` | Cloudflare wrapper around `room.js` |
+
+    npm install
+    npm run dev      # play locally, one tab per player
+    npm test
+    npm run stamp    # after every change in docs/, sets the build tag
+
+**Debug mode** (a switch when creating a room) records moves, connections and errors without names. The
+host can save the log to `logs/` on the `debug-logs` branch.

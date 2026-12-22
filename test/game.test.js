@@ -1,0 +1,250 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as G from '../docs/game.js';
+import { Room, cleanName } from '../docs/room.js';
+import { FIRST, SECOND, randomName } from '../docs/names.js';
+import { stamped } from '../stamp.js';
+
+const rnd = n => Math.floor(Math.random() * n);
+const dice = (...a) => () => a.shift();
+const drain = g => { while (g.phase === 'income') G.next(g); };
+const go = (g, ...d) => { assert.ok(G.roll(g, g.seats[g.turn].id, d.length, dice(...d))); G.landed(g); };
+const setup = (cards, credits, projects = []) => {
+  const g = G.newGame(cards.map((_, i) => 'abcd'[i]));
+  g.seats.forEach((s, i) => { s.cards = { ...cards[i] }; s.credits = credits[i]; s.projects = [...(projects[i] ?? [])]; });
+  return g;
+};
+const money = g => g.seats.map(s => s.credits);
+
+test('starting table', () => {
+  const g = G.newGame(['a', 'b', 'c']);
+  assert.deepEqual(money(g), [3, 3, 3]);
+  assert.deepEqual(g.seats[0].cards, { moss: 1, hatch: 1 });
+  assert.equal(g.supply.moss, 6);
+  assert.equal(G.KEYS.length, 15);
+});
+
+test('each building pays the right player the right amount', () => {
+  for (const [key, c] of Object.entries(G.CARDS)) if (c.when === 'all' || c.when === 'own') for (const n of c.on) {
+    const d = n > 6 ? [6, n - 6] : [n];
+    for (const mine of [true, false]) {
+      const own = { [key]: 2, ...(c.per === 'bot' ? { kennel: 3 } : c.per === 'dig' ? { quarry: 1, drill: 1 } : c.per === 'garden' ? { moss: 2, glow: 1 } : {}) };
+      const g = setup(mine ? [own, {}] : [{}, own], [0, 0], [['thruster'], []]);
+      const each = c.per === 'bot' ? 9 : c.per === 'dig' ? 6 : c.per === 'garden' ? 6 : c.pay;
+      go(g, ...d);
+      drain(g);
+      const expect = mine || c.when === 'all' ? each * 2 : 0;
+      assert.deepEqual(money(g), mine ? [expect, 0] : [0, expect], `${key} on ${n}, mine ${mine}`);
+    }
+  }
+});
+
+test('lounges are paid first, backwards around the table, until the roller is empty', () => {
+  const g = setup([{ hatch: 1 }, { tea: 2 }, { tea: 1 }, { tea: 2 }], [4, 0, 0, 0]);
+  go(g, 3);
+  assert.deepEqual(money(g), [2, 0, 0, 2]);
+  G.next(g); assert.deepEqual(money(g), [1, 0, 1, 2]);
+  G.next(g); assert.deepEqual(money(g), [0, 1, 1, 2]);
+  G.next(g); assert.deepEqual(money(g), [1, 1, 1, 2], 'own shop pays afterwards');
+  G.next(g); assert.equal(g.phase, 'build');
+});
+
+test('the dome adds 1 per shop and lounge', () => {
+  let g = setup([{ locker: 2 }, {}], [0, 0], [['neon']]);
+  go(g, 4); drain(g);
+  assert.equal(g.seats[0].credits, 8);
+  g = setup([{}, { diner: 1 }], [9, 0], [['thruster'], ['neon']]);
+  go(g, 4, 5); drain(g);
+  assert.deepEqual(money(g), [6, 3]);
+});
+
+test('hubs: party, beacon and dock play in order', () => {
+  const g = setup([{ party: 1, beacon: 1, dock: 1, moss: 1 }, { quarry: 1 }, { drill: 1 }], [0, 1, 9]);
+  go(g, 6);
+  assert.deepEqual(money(g), [3, 0, 7]);
+  G.next(g); // only c has anything left, so the beacon needs no choice
+  assert.deepEqual(money(g), [8, 0, 2]);
+  G.next(g);
+  assert.equal(g.phase, 'dock');
+  assert.equal(G.swap(g, 'a', 'c', 'party', 'drill'), false, 'hubs stay put');
+  assert.equal(G.swap(g, 'a', 'c', 'moss', 'quarry'), false, 'they do not own it');
+  assert.equal(G.swap(g, 'b', 'c', 'quarry', 'drill'), false, 'not their turn');
+  assert.equal(G.swap(g, 'a', 'c', '__proto__', 'drill'), false);
+  assert.ok(G.swap(g, 'a', 'c', 'moss', 'drill'));
+  assert.deepEqual([g.seats[0].cards.drill, g.seats[0].cards.moss, g.seats[2].cards], [1, undefined, { moss: 1 }]);
+  G.next(g);
+  assert.equal(g.phase, 'build');
+});
+
+test('the beacon asks when more than one player can pay', () => {
+  const g = setup([{ beacon: 1 }, {}, {}, {}], [0, 7, 2, 0]);
+  go(g, 6);
+  assert.equal(g.phase, 'beacon');
+  for (const bad of ['a', 'd', 'x', undefined]) assert.equal(G.pickPlayer(g, 'a', bad), false);
+  assert.ok(G.pickPlayer(g, 'a', 'b'));
+  assert.deepEqual(money(g), [5, 2, 2, 0]);
+});
+
+test('two dice, rolling again and extra turns need their projects', () => {
+  let g = setup([{}, {}], [3, 3]);
+  assert.equal(G.roll(g, 'a', 2, dice(1, 1)), false);
+  assert.equal(G.roll(g, 'b', 1, dice(1)), false);
+  assert.equal(G.roll(g, 'a', 3, dice(1, 1, 1)), false);
+  g = setup([{}, {}], [3, 3], [['thruster', 'gravity', 'echo']]);
+  go(g, 2, 2);
+  assert.equal(g.phase, 'choice');
+  assert.ok(G.roll(g, 'a', 1, dice(5, 5)));
+  assert.deepEqual(g.dice, [5, 5], 'same number of dice');
+  G.landed(g);
+  assert.equal(g.phase, 'build', 'only one more roll');
+  assert.ok(G.skip(g, 'a'));
+  assert.deepEqual([g.turn, g.extra, g.rerolled], [0, true, false]);
+  go(g, 1, 2);
+  assert.ok(G.keep(g, 'a'));
+  G.skip(g, 'a');
+  assert.deepEqual([g.turn, g.extra], [1, false]);
+});
+
+test('building: price, stock, one hub each, and the win', () => {
+  const g = setup([{}, {}], [60, 0]);
+  go(g, 1);
+  g.supply.moss = 0;
+  assert.equal(G.build(g, 'a', 'moss'), false);
+  for (const bad of ['nope', 'constructor', null, undefined]) assert.equal(G.build(g, 'a', bad), false);
+  assert.ok(G.build(g, 'a', 'party'));
+  assert.equal(G.build(g, 'a', 'tea'), false, 'one per turn');
+  g.phase = 'build';
+  assert.equal(G.build(g, 'a', 'party'), false);
+  for (const p of G.PROJECT_KEYS) { g.phase = 'build'; assert.ok(G.build(g, 'a', p)); }
+  assert.deepEqual([g.phase, g.winner, g.seats[0].credits], ['over', 0, 2]);
+  assert.equal(G.PROJECT_KEYS.reduce((n, k) => n + G.PROJECTS[k].cost, 0), 52);
+});
+
+function bot(g, id) {
+  const me = g.seats[g.turn];
+  if (g.phase === 'roll') return { t: 'roll', n: G.has(me, 'thruster') && rnd(2) ? 2 : 1 };
+  if (g.phase === 'choice') return rnd(2) ? { t: 'keep' } : { t: 'roll' };
+  if (g.phase === 'beacon') return { t: 'player', id: g.seats.find(s => s !== me && s.credits).id };
+  if (g.phase === 'dock') {
+    const o = g.seats.find(s => s !== me && Object.keys(s.cards).some(k => G.CARDS[k].when !== 'hub'));
+    const f = s => Object.keys(s.cards).find(k => G.CARDS[k].when !== 'hub');
+    return o && f(me) && rnd(3) ? { t: 'swap', id: o.id, give: f(me), get: f(o) } : { t: 'swap' };
+  }
+  const p = G.PROJECT_KEYS.filter(k => G.canBuild(g, k)), c = G.KEYS.filter(k => G.canBuild(g, k));
+  const key = p.length ? p[0] : rnd(3) ? c[rnd(c.length)] : null;
+  return key ? { t: 'build', key } : { t: 'skip' };
+}
+const K = i => 'key-0123456789abcdef-' + i;
+function table(n, extra = {}) {
+  const box = {}, jobs = new Set();
+  const room = new Room({
+    send: (k, m) => { (box[k] ??= []).push(structuredClone(m)); }, save: d => { box.saved = JSON.stringify(d); },
+    later: fn => { jobs.add(fn); return () => jobs.delete(fn); }, ...extra,
+  });
+  for (let i = 0; i < n; i++) assert.equal(room.join(K(i), { name: 'P' + i, create: i === 0, debug: true }), null);
+  const tick = () => { const [f] = jobs; jobs.delete(f); f(); };
+  const say = (i, m) => room.message(K(i), { no: room.game?.no, step: room.step, ...m });
+  return { room, box, jobs, tick, say, last: i => box[K(i)].filter(m => m.t === 'state').at(-1) };
+}
+
+test('600 full games through the room, for 2, 3 and 4 players', () => {
+  let longest = 0;
+  for (let r = 0; r < 600; r++) {
+    const n = 2 + r % 3, T = table(n);
+    T.say(0, { t: 'start' });
+    const g = T.room.game;
+    let steps = 0;
+    while (g.phase !== 'over') {
+      assert.ok(++steps < 20000, 'ends');
+      assert.ok(T.jobs.size <= 1);
+      if (T.jobs.size) T.tick();
+      else {
+        const at = g.turn, before = T.room.step;
+        T.say(at, bot(g, g.seats[at].id));
+        assert.notEqual(T.room.step, before, 'move accepted in ' + g.phase);
+      }
+      for (const s of g.seats) assert.ok(Number.isInteger(s.credits) && s.credits >= 0);
+      for (const k of G.KEYS) { // buildings are never lost or made up
+        const out = g.seats.reduce((a, s) => a + (s.cards[k] ?? 0), 0), hub = G.CARDS[k].when === 'hub';
+        assert.equal(g.supply[k] + out, (hub ? n : 6) + (k === 'moss' || k === 'hatch' ? n : 0));
+        if (hub) assert.ok(g.seats.every(s => (s.cards[k] ?? 0) <= 1));
+      }
+    }
+    assert.equal(T.jobs.size, 0);
+    assert.equal(g.seats[g.winner].projects.length, 4);
+    longest = Math.max(longest, g.round);
+  }
+  assert.ok(longest);
+});
+
+test('stale, repeated and foreign messages change nothing', () => {
+  const T = table(3);
+  T.say(0, { t: 'first', id: 'p2' });
+  T.say(1, { t: 'start' });
+  assert.equal(T.room.game, null);
+  T.say(0, { t: 'start' });
+  const g = T.room.game;
+  assert.equal(g.turn, 1, 'the host picked p2');
+  T.say(0, { t: 'roll', n: 1 });
+  assert.equal(g.phase, 'roll');
+  const step = T.room.step;
+  T.say(1, { t: 'roll', n: 1 });
+  assert.equal(g.phase, 'rolling');
+  T.tick();
+  T.say(1, { t: 'skip', step });
+  assert.notEqual(T.last(0).game, null);
+  assert.equal('queue' in T.last(0).game, false);
+});
+
+test('pause, rejoin, new players, host handover and return', () => {
+  const T = table(3), { room } = T;
+  T.say(0, { t: 'first', id: 'p1' });
+  T.say(0, { t: 'start' });
+  assert.equal(room.join(K(9), { name: 'New' }), 'playing');
+  room.offline(K(1));
+  T.say(0, { t: 'roll', n: 1 });
+  assert.equal(room.game.phase, 'roll', 'paused');
+  room.offline(K(0));
+  assert.equal(room.host.id, 'p3');
+  assert.equal(room.join(K(0), { name: 'P0' }), null);
+  assert.equal(room.host.id, 'p1', 'the owner is host again');
+  room.join(K(1), { name: 'P1' });
+  T.say(0, { t: 'roll', n: 1 });
+  assert.equal(room.game.phase, 'rolling');
+  const again = new Room({ send() {}, save() {}, later: fn => { again_ = fn; return () => {}; } }, JSON.parse(JSON.stringify(room)));
+  assert.equal(again.step, room.step);
+  again_();
+  assert.notEqual(again.game.phase, 'rolling', 'a restart carries on');
+  T.say(0, { t: 'lobby' });
+  assert.equal(room.game, null);
+  assert.equal(T.jobs.size, 0);
+  assert.ok(T.box[K(1)].some(m => m.t === 'notice' && m.code === 'ended'));
+  assert.equal(room.join(K(5), { name: 'P5' }), null);
+  assert.equal(room.join(K(6), { name: 'P6' }), 'full');
+  room.offline(K(1)); room.offline(K(2));
+  room.players.find(p => p.key === K(2)).leftAt -= 1000;
+  assert.equal(room.join(K(6), { name: 'P6' }), null);
+  assert.ok(!room.players.some(p => p.key === K(2)), 'longest away is replaced');
+  assert.ok(room.lines.length && !room.lines.some(l => l.includes('P0')), 'logs hold no names');
+});
+let again_;
+
+test('steps freeze while someone is away', () => {
+  const T = table(2);
+  T.say(0, { t: 'first', id: 'p1' });
+  T.say(0, { t: 'start' });
+  T.say(0, { t: 'roll', n: 1 });
+  T.room.offline(K(1));
+  assert.equal(T.jobs.size, 0);
+  T.room.join(K(1), { name: 'P1' });
+  assert.equal(T.jobs.size, 1);
+});
+
+test('names', () => {
+  for (const a of FIRST) for (const b of SECOND) assert.equal(cleanName(a + b), a + b);
+  assert.match(randomName(), /^[A-Za-z]{4,12}$/);
+});
+test('the page carries the current build tag', () => {
+  assert.equal(readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8'), stamped(), 'run npm run stamp');
+});
