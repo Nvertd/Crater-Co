@@ -93,7 +93,8 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 .crown svg { width: 18px; height: 18px; }
 .addbot { flex: 1; display: flex; align-items: center; gap: 9px; min-height: 44px; min-width: 0; color: inherit; }
 .addbot:hover { color: var(--ink); }
-.addbot .avatar { color: inherit; font-size: 1.125rem; }
+.addbot .avatar { color: inherit; }
+.addbot .icon svg { width: 18px; height: 18px; }
 .isbot svg { width: 60%; height: 60%; fill: #fff; }
 .isbot .cut { fill: none; stroke: #0009; stroke-width: 2; stroke-linecap: round; }
 /* Bot sliders, drawn as in Trip-O and colored up to the handle. */
@@ -137,8 +138,6 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 .corner { position: absolute; top: 8px; right: 16px; display: flex; }
 .corner.left { right: auto; left: 16px; }
 .corner.low { top: auto; bottom: 8px; }
-.logbtn { display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: .875rem; color: var(--muted); }
-.logbtn .icon svg { width: 18px; height: 18px; }
 .home:has(.low) { position: relative; padding-block: 56px; } /* keeps the page clear of the corner buttons */
 .timeline { list-style: none; margin: 0; padding: 0; max-height: min(420px, 100dvh - 220px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .timeline li { position: relative; display: grid; grid-template-columns: 100px minmax(0, 1fr); column-gap: 34px; align-items: center; min-height: 52px; padding: 6px 8px 6px 0; line-height: 1.3; }
