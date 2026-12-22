@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Room } from '../docs/room.js';
-import { think, newMind } from './bot.js';
+import { think, newMind, STYLES } from './bot.js';
 
 const IDLE_MS = 24 * 60 * 60 * 1000; // forget abandoned rooms after a day
 
@@ -22,7 +22,7 @@ export class RoomObject extends DurableObject {
       if (data) for (const p of data.players) p.online = !!p.bot || this.socketsOf(p.key).length > 0;
       this.room = new Room({
         send: (key, msg) => { for (const ws of this.socketsOf(key)) try { ws.send(JSON.stringify(msg)); } catch {} },
-        bots: { think, newMind },
+        bots: { think, newMind, STYLES },
         save: d => { ctx.storage.put('room', d); },
       }, data);
     });

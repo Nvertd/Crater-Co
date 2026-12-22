@@ -3,6 +3,7 @@
 //   odds     rough math: a fixed idea, new each game, that some buildings are better than they are
 //   recent   overvalues buildings whose numbers came up lately
 //   slip     how far from the best a choice may be when several look good; worse when a rival is close to winning
+//   habit    how strongly its personality shows (see STYLES)
 //   grudge   how often the beacon goes to whoever took credits from it last, instead of the best target
 // A purchase that wins the game is never missed, and no level sees hidden results.
 import { CARDS, KEYS, PROJECT_KEYS, count, has, pickPlayer, swap } from '../docs/game.js';
@@ -10,18 +11,28 @@ import { copy, purchases, rolled, rolling, value } from './plan.js';
 import { PROJECTS_MODE, CREDITS_MODE } from './weights.js';
 
 export const LEVELS = {
-  1: { sight: .1, odds: .5, recent: .3, slip: .55, grudge: .8 },
-  2: { sight: .35, odds: .35, recent: .2, slip: .35, grudge: .6 },
-  3: { sight: .65, odds: .2, recent: .1, slip: .2, grudge: .4 },
-  4: { sight: .9, odds: .08, recent: .04, slip: .08, grudge: .15 },
-  5: { sight: 1, odds: 0, recent: 0, slip: 0, grudge: 0 },
+  1: { sight: .1, odds: .5, recent: .3, slip: .55, habit: .45, grudge: .8 },
+  2: { sight: .35, odds: .35, recent: .2, slip: .35, habit: .4, grudge: .6 },
+  3: { sight: .65, odds: .2, recent: .1, slip: .2, habit: .3, grudge: .4 },
+  4: { sight: .9, odds: .08, recent: .04, slip: .08, habit: .15, grudge: .15 },
+  5: { sight: 1, odds: 0, recent: 0, slip: 0, habit: 0, grudge: 0 },
+};
+// Personalities. Each gives a purchase (null for none) a liking from -1 to 1.
+// dice: liking for two dice over one. again: liking for rolling again over keeping.
+export const STYLES = {
+  // Wants the big payouts now and puts off projects.
+  greedy: { dice: .6, again: .6, likes: key => (key === null ? -1 : !CARDS[key] ? -.5 : CARDS[key].pay >= 3 || CARDS[key].per ? 1 : 0) },
+  // Wants steady income on every roll, saves up, and finishes projects early.
+  cautious: { dice: -.6, again: -.6, likes: key => (key === null ? .3 : !CARDS[key] ? .6 : CARDS[key].when === 'all' ? .8 : CARDS[key].when === 'hub' ? -.6 : -.2) },
+  // Wants to take credits from the others, above all from whoever took some first.
+  vengeful: { dice: 0, again: 0, likes: key => (CARDS[key]?.when === 'guest' || key === 'beacon' ? 1 : key === 'party' || key === 'dock' ? .6 : 0) },
 };
 const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
 const logit = v => Math.log(Math.max(v, 1e-6) / Math.max(1 - v, 1e-6));
 const top = list => list.reduce((a, b) => (b.score > a.score ? b : a));
 
 // What a bot carries through one game.
-export const newMind = () => ({ grudge: null, taste: Object.fromEntries(KEYS.map(k => [k, +gauss().toFixed(2)])) });
+export const newMind = style => ({ style, grudge: null, taste: Object.fromEntries(KEYS.map(k => [k, +gauss().toFixed(2)])) });
 
 // What a beginner sees in a building: credits per round, with no thought for the end of the game.
 function tempting(g, key) {
@@ -39,7 +50,7 @@ const pressed = g => g.seats.some((s, i) => i !== g.turn && (g.goal ? s.credits 
 // Returns { move, ms }: a message like a player would send, and how long to seem to think.
 // mind comes from newMind; rolls holds the latest totals.
 export function think(g, level, mind = newMind(), rolls = []) {
-  const L = LEVELS[level], W = g.goal ? CREDITS_MODE : PROJECTS_MODE, me = g.seats[g.turn], deep = level >= 4;
+  const L = LEVELS[level], W = g.goal ? CREDITS_MODE : PROJECTS_MODE, me = g.seats[g.turn], deep = level >= 4, style = STYLES[mind.style], habit = style ? L.habit : 0;
   const slip = L.slip * (pressed(g) ? 1.4 : 1), noise = (much = 1) => (slip ? gauss() * slip * much : 0);
   // Quick when one choice stands out, slower when it is close.
   const pace = list => {
@@ -52,15 +63,15 @@ export function think(g, level, mind = newMind(), rolls = []) {
       const one = { move: { t: 'roll', n: 1 }, score: 0 };
       if (!has(me, 'thruster')) return { move: one.move, ms: 500 + Math.round(Math.random() * 400) };
       one.score = logit(rolling(W, g, 1, deep)) + noise(.5);
-      const x = choose([one, { move: { t: 'roll', n: 2 }, score: logit(rolling(W, g, 2, deep)) + noise(.5) }]);
+      const x = choose([one, { move: { t: 'roll', n: 2 }, score: logit(rolling(W, g, 2, deep)) + habit * (style?.dice ?? 0) + noise(.5) }]);
       return { ...x, ms: Math.min(x.ms, 1300) };
     }
     case 'choice': return choose([
       { move: { t: 'keep' }, score: logit(rolled(W, g, g.dice, deep)) + noise(.5) },
-      { move: { t: 'roll' }, score: logit(rolling(W, { ...g, rerolled: true }, g.dice.length, deep)) + noise(.5) }]);
+      { move: { t: 'roll' }, score: logit(rolling(W, { ...g, rerolled: true }, g.dice.length, deep)) + habit * (style?.again ?? 0) + noise(.5) }]);
     case 'beacon': {
       const rich = g.seats.filter(s => s !== me && s.credits), foe = rich.find(s => s.id === mind.grudge);
-      if (foe && Math.random() < L.grudge) return { move: { t: 'player', id: foe.id }, ms: 900 };
+      if (foe && Math.random() < L.grudge * (mind.style === 'vengeful' ? 2 : 1)) return { move: { t: 'player', id: foe.id }, ms: 900 };
       return choose(rich.map(s => { const c = copy(g); pickPlayer(c, me.id, s.id); return { move: { t: 'player', id: s.id }, score: logit(value(W, c, g.turn)) + noise() }; }));
     }
     case 'dock': {
@@ -74,7 +85,7 @@ export function think(g, level, mind = newMind(), rolls = []) {
     }
     case 'build': return choose(purchases(W, g).map(({ key, v }) => {
       const hits = CARDS[key] ? rolls.filter(n => CARDS[key].on.includes(n)).length : 0;
-      return { move: key ? { t: 'build', key } : { t: 'skip' }, score: v === 1 ? 99 : L.sight * logit(v) + (1 - L.sight) * tempting(g, key) + (CARDS[key] ? mind.taste[key] * L.odds + Math.min(hits, 3) * L.recent : 0) + noise() };
+      return { move: key ? { t: 'build', key } : { t: 'skip' }, score: v === 1 ? 99 : L.sight * logit(v) + (1 - L.sight) * tempting(g, key) + (CARDS[key] ? mind.taste[key] * L.odds + Math.min(hits, 3) * L.recent : 0) + habit * (style?.likes(key) ?? 0) + noise() };
     }));
   }
 }

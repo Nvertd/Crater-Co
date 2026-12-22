@@ -18,7 +18,7 @@ const cleanAvatar = s =>
 
 export class Room {
   // send(key, message) delivers to one player; save(data) persists the room.
-  // bots = { think, newMind } plays the bots; without it there are none. later(fn, ms) is an optional timer that returns a cancel function; roller replaces the dice in tests.
+  // bots = { think, newMind, STYLES } plays the bots; without it there are none. later(fn, ms) is an optional timer that returns a cancel function; roller replaces the dice in tests.
   constructor({ send, save, later, roller, bots }, data) {
     this.send = send;
     this.save = save;
@@ -146,7 +146,7 @@ export class Room {
         this.first = ids[start];
         this.game = newGame(ids, start, this.nextNo++, this.goal);
         this.rolls = [];
-        this.minds = Object.fromEntries(here.filter(x => x.bot).map(x => [x.id, this.bots.newMind()]));
+        this.minds = Object.fromEntries(here.filter(x => x.bot).map(x => [x.id, this.bots.newMind(x.style)]));
         this.log(`start ${ids.join(' ')} first=${this.first} goal=${this.goal ?? 'projects'} bots=${here.filter(x => x.bot).map(x => x.id).join(' ') || 'none'} level=${this.level}`);
         this.moved();
         break;
@@ -163,7 +163,8 @@ export class Room {
         if (!isHost || g || !this.bots || this.players.length >= MAX_PLAYERS) return;
         let name;
         do name = randomName(); while (this.players.some(x => x.name === name));
-        this.players.push({ id: 'p' + this.nextId++, bot: true, online: true, name, avatar: '' });
+        const styles = Object.keys(this.bots.STYLES).filter(s => !this.players.some(x => x.style === s)); // each bot a different one
+        this.players.push({ id: 'p' + this.nextId++, bot: true, style: styles[Math.floor(Math.random() * styles.length)], online: true, name, avatar: '' });
         this.log(this.players.at(-1).id + ' bot added');
         break;
       }
