@@ -20,7 +20,7 @@ const STRINGS = {
   beaconPick: 'Tap the player who pays', theyBeacon: 'Choosing who pays', dockPick: 'Tap one of yours and one of theirs', theyDock: 'Choosing a swap', swap: 'Swap', noSwap: 'No swap',
   gotBank: '{name} earns {n}', gotFrom: '{to} takes {n} from {from}', gotNothing: '{from} has nothing left for {to}', gotParty: '{name} collects {n}', swapped: '{a} swapped {give} for {get}', built: '{name} built {card}',
   waiting: 'Waiting for {names} to rejoin', waitTitle: 'Waiting for players to rejoin', waitText: 'Play resumes when everyone is back.',
-  lookHint: 'Point at a building to see its details.', works: 'Works on', type: 'Type', cost: 'Cost', leftNow: 'Left', owned: 'Owned', earnsNow: 'Each earns now', state: 'Status', unfinished: 'not built', credits: '{n} credits', left: '{n} left', town: 'Buildings of {name}', projects: 'Projects of {name}', finished: 'built',
+  works: 'Works on', type: 'Type', cost: 'Cost', leftNow: 'Left', owned: 'Owned', earnsNow: 'Each earns now', state: 'Status', unfinished: 'not built', credits: '{n} credits', left: '{n} left', town: 'Buildings of {name}', projects: 'Projects of {name}', finished: 'built',
   youWin: 'You win', wins: '{name} wins', winText: 'All four projects are finished', again: 'Play again', backToRoom: 'Back to room', seeBoard: 'See the table', result: 'Result', waitAgain: 'Waiting for the host to start again.',
 
   cards: {

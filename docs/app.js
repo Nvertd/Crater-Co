@@ -590,7 +590,7 @@ function drawInfo() {
   const T = table, g = state.game, at = T.hover ?? T.look, floats = T.info.classList.contains('window');
   T.info.hidden = floats && !at;
   T.info.classList.toggle('empty', !at);
-  if (!at) return T.info.replaceChildren(el('p.muted', {}, t('lookHint')));
+  if (!at) return T.info.replaceChildren();
   const { key, owner } = at, c = CARDS[key], seat = g.seats[owner], fact = (label, value) => el('div', {}, el('dt', {}, t(label)), el('dd', {}, value));
   T.info.replaceChildren(
     el('.dhead.' + (c?.when ?? 'project'), {}, art(key), el('div', {}, el('b', {}, cardName(key)), c && el('span.on', {}, range(key)))),
