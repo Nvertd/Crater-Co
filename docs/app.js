@@ -499,7 +499,7 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const act = msg => net?.send({ no: state.game.no, step: state.step, ...msg });
 
 function buildTable(g) {
-  const T = { no: g.no, step: null, people: [], market: new Map(), look: null, sel: null, give: null, get: null, timers: new Set() };
+  const T = { no: g.no, step: null, people: [], market: new Map(), look: null, hover: null, sel: null, give: null, get: null, timers: new Set() };
   T.after = (ms, fn) => { const id = setTimeout(() => { T.timers.delete(id); if (table === T) fn(); }, ms); T.timers.add(id); };
   T.stop = () => { T.timers.forEach(clearTimeout); clearInterval(T.spin); clearTimeout(T.asking); };
   const mineAt = g.seats.findIndex(s => s.id === state.you), n = g.seats.length;
@@ -507,7 +507,8 @@ function buildTable(g) {
     const mine = i === mineAt, P = { id: s.id, i, mine, avatar: el('.avatar'), name: el('.name'), credits: el('span.credits'), shown: s.credits, tiles: new Map(), projects: new Map() };
     P.town = el('.town', { role: 'group' });
     P.plans = el('.plans', { role: 'group' }, PROJECT_KEYS.map(k => {
-      const b = el('button.plan', { type: 'button', onclick: () => mine ? tapBuild(k) : look(k, i) }, art(k), mine && el('span.title', {}, cardName(k)), mine && el('span.cost', {}, price(PROJECTS[k].cost)));
+      const b = el('button.plan', { type: 'button', onclick: () => mine ? tapBuild(k) : look(k, i, P.root) }, art(k), mine && el('span.title', {}, cardName(k)), mine && el('span.cost', {}, price(PROJECTS[k].cost)));
+      b.about = { key: k, owner: i, by: () => P.root };
       P.projects.set(k, b);
       return b;
     }));
@@ -523,35 +524,57 @@ function buildTable(g) {
   T.status = el('.status', { role: 'status' });
   T.extra = el('.extra');
   T.tray = el('.tray', {}, el('.dicebox', {}, T.one, T.two), T.status, T.extra);
-  T.info = el('.info2', { ariaLive: 'polite' });
+  T.info = el('.details', { ariaLive: 'polite' });
   T.marketBox = el('.market', {}, KEYS.map(k => {
     const c = marketCard(k);
     c.type = 'button';
     c.onclick = () => tapBuild(k);
+    c.about = { key: k, owner: mineAt, by: () => c };
     T.market.set(k, c);
     return c;
   }), T.tray);
+  // Large screens have a fixed place for details. Small ones get a window by the card.
+  T.place = () => { T.info.classList.toggle('window', !wide.matches); if (wide.matches) T.info.style.top = T.info.style.left = ''; drawInfo(); };
   const others = T.people.filter(P => !P.mine).sort((a, b) => a.order - b.order);
   T.view = el('.game', {},
     el('header.top', {}, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), themeButton()),
-    el('.table', {}, el('.others.of' + others.length, {}, others.map(P => P.root)), T.marketBox, T.info, T.people[mineAt].root));
+    el('.table', {}, el('.others.of' + others.length, {}, others.map(P => P.root)), el('.shelf', {}, T.marketBox, T.info), T.people[mineAt].root));
   screen(T.view);
   return T;
 }
 const rollDice = n => { const g = state.game; act({ t: 'roll', n: g.phase === 'choice' ? undefined : n }); };
 
-// Shows what a building does. In the build step the first tap reads and the second builds.
-function look(key, owner) {
-  table.look = key === null ? null : { key, owner };
+// Details of a building: on hover with a mouse, after a tap on a touch screen.
+// by is the node that a window must not cover.
+const wide = matchMedia('(min-width: 1100px)');
+wide.addEventListener('change', () => table?.place());
+function look(key, owner, by) {
+  table.look = { key, owner, by: () => by };
   drawInfo();
 }
+const aboutAt = e => { for (let n = e.target; n && n !== document; n = n.parentNode) if (n.about) return n.about; return null; };
+function hover(at) {
+  if (!table || table.hover === at) return;
+  table.hover = at;
+  drawInfo();
+}
+document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') hover(aboutAt(e)); });
+document.documentElement.addEventListener('pointerleave', () => hover(null));
+document.addEventListener('focusin', e => { if (e.target.matches?.(':focus-visible')) hover(aboutAt(e)); });
+document.addEventListener('focusout', () => hover(null));
+// A tap anywhere else, or Escape, closes it.
+const unlook = () => { if (table?.look) { table.look = table.sel = null; drawTable(); } };
+document.addEventListener('click', e => { if (!aboutAt(e)) unlook(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') unlook(); });
+addEventListener('resize', () => { if (table) drawInfo(); });
 function tapBuild(key) {
   const T = table, g = state.game;
   if (T.ready && canBuild(g, key)) {
-    if (T.sel === key) { T.sel = null; T.ready = false; act({ t: 'build', key }); return drawTable(); }
+    if (T.sel === key) { T.sel = T.look = T.hover = null; T.ready = false; act({ t: 'build', key }); return drawTable(); }
     T.sel = key;
   } else T.sel = null;
-  look(key, g.seats.findIndex(s => s.id === state.you));
+  const mine = T.people.find(P => P.mine);
+  look(key, mine.i, T.market.get(key) ?? mine.root);
   drawTable();
 }
 function tapTile(key, P) {
@@ -560,15 +583,27 @@ function tapTile(key, P) {
     if (P.mine) T.give = T.give === key ? null : key;
     else T.get = T.get?.key === key && T.get.id === P.id ? null : { id: P.id, key };
   }
-  look(key, P.i);
+  look(key, P.i, P.root);
   drawTable();
 }
 function drawInfo() {
-  const T = table, g = state.game, at = T.look;
-  if (!at) return T.info.replaceChildren(el('span.muted', {}, t('lookHint')));
-  const c = CARDS[at.key];
-  T.info.replaceChildren(el('span.dot.' + (c?.when ?? 'project')), el('b', {}, cardName(at.key)), c && el('span.kind', {}, t('kinds')[c.kind]) || '',
-    el('span', {}, does(at.key, g.seats[at.owner]), T.sel === at.key ? el('b', {}, ' ' + t('tapAgain')) : ''));
+  const T = table, g = state.game, at = T.hover ?? T.look, floats = T.info.classList.contains('window');
+  T.info.hidden = floats && !at;
+  T.info.classList.toggle('empty', !at);
+  if (!at) return T.info.replaceChildren(el('p.muted', {}, t('lookHint')));
+  const { key, owner } = at, c = CARDS[key], seat = g.seats[owner], fact = (label, value) => el('div', {}, el('dt', {}, t(label)), el('dd', {}, value));
+  T.info.replaceChildren(
+    el('.dhead.' + (c?.when ?? 'project'), {}, art(key), el('div', {}, el('b', {}, cardName(key)), c && el('span.on', {}, range(key)))),
+    el('p', {}, does(key, seat)),
+    el('dl', {}, c ? [fact('works', t('when')[c.when]), fact('type', t('kinds')[c.kind]), fact('cost', price(c.cost)), fact('leftNow', String(g.supply[key])),
+      fact('owned', String(seat.cards[key] ?? 0)), c.per && fact('earnsNow', price(earns(seat, key)))].filter(Boolean)
+      : [fact('cost', price(PROJECTS[key].cost)), fact('state', t(has(seat, key) ? 'finished' : 'unfinished'))]),
+    T.sel === key ? el('b.again', {}, t('tapAgain')) : '');
+  if (!floats) return;
+  // Beside the card, on whichever side has more room, so the card can still be tapped.
+  const a = at.by().getBoundingClientRect(), b = T.info.getBoundingClientRect(), above = a.top > innerHeight - a.bottom;
+  T.info.style.left = Math.max(8, Math.min(document.documentElement.clientWidth - b.width - 8, a.left + a.width / 2 - b.width / 2)) + 'px';
+  T.info.style.top = Math.max(8, scrollY + (above ? a.top - b.height - 10 : a.bottom + 10)) + 'px';
 }
 
 const middle = node => { const r = node.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -627,7 +662,8 @@ function drawTown(T, P, g) {
     }
     if (P.town.children[i] !== e) P.town.insertBefore(e, P.town.children[i] ?? null);
     e.lastChild.textContent = s.cards[k] > 1 ? '\u00d7' + s.cards[k] : '';
-    e.title = e.ariaLabel = `${cardName(k)}, ${range(k)}, \u00d7${s.cards[k]}`;
+    e.ariaLabel = `${cardName(k)}, ${range(k)}, \u00d7${s.cards[k]}`;
+    e.about = { key: k, owner: P.i, by: () => P.root };
     e.classList.toggle('lit', !!lit && lit.includes(k));
     e.classList.toggle('pick', T.docking && CARDS[k].when !== 'hub');
     e.classList.toggle('chosen', T.docking && (P.mine ? T.give === k : T.get?.id === P.id && T.get.key === k));
@@ -712,7 +748,7 @@ function askHost(T, missing) {
 
 function drawTable() {
   const g = state.game;
-  if (table?.no !== g.no) table = buildTable(g);
+  if (table?.no !== g.no) { table = buildTable(g); table.place(); }
   const T = table, first = T.step === null, moved = T.step !== state.step, over = g.phase === 'over';
   T.step = state.step;
   const missing = over ? [] : g.seats.filter(s => !state.players.find(p => p.id === s.id)?.online).map(s => s.id);
@@ -739,7 +775,6 @@ function drawTable() {
       const can = P.mine && T.ready && canBuild(g, k);
       b.classList.toggle('pick', can);
       b.classList.toggle('chosen', can && T.sel === k);
-      b.title = cardName(k);
       b.ariaLabel = `${cardName(k)}, ${has(s, k) ? t('finished') : t('credits', { n: PROJECTS[k].cost })}`;
       if (P.mine) b.lastChild.replaceChildren(can && T.sel === k ? t('confirm') : has(s, k) ? '\u2713' : price(PROJECTS[k].cost));
     }

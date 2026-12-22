@@ -20,7 +20,7 @@ const STRINGS = {
   beaconPick: 'Tap the player who pays', theyBeacon: 'Choosing who pays', dockPick: 'Tap one of yours and one of theirs', theyDock: 'Choosing a swap', swap: 'Swap', noSwap: 'No swap',
   gotBank: '{name} earns {n}', gotFrom: '{to} takes {n} from {from}', gotNothing: '{from} has nothing left for {to}', gotParty: '{name} collects {n}', swapped: '{a} swapped {give} for {get}', built: '{name} built {card}',
   waiting: 'Waiting for {names} to rejoin', waitTitle: 'Waiting for players to rejoin', waitText: 'Play resumes when everyone is back.',
-  lookHint: 'Tap any building to see what it does.', credits: '{n} credits', left: '{n} left', town: 'Buildings of {name}', projects: 'Projects of {name}', finished: 'built',
+  lookHint: 'Point at a building to see its details.', works: 'Works on', type: 'Type', cost: 'Cost', leftNow: 'Left', owned: 'Owned', earnsNow: 'Each earns now', state: 'Status', unfinished: 'not built', credits: '{n} credits', left: '{n} left', town: 'Buildings of {name}', projects: 'Projects of {name}', finished: 'built',
   youWin: 'You win', wins: '{name} wins', winText: 'All four projects are finished', again: 'Play again', backToRoom: 'Back to room', seeBoard: 'See the table', result: 'Result', waitAgain: 'Waiting for the host to start again.',
 
   cards: {
@@ -35,7 +35,7 @@ const STRINGS = {
     party: 'On your roll, every other player gives you 2.', beacon: 'On your roll, one player you choose gives you 5.', dock: 'On your roll, you may swap a building with another player. Hubs can\u2019t move.',
     thruster: 'You may roll two dice.', neon: 'Your shops and lounges earn 1 more each.', echo: 'Rolling doubles gives you another turn.', gravity: 'Once per turn, you may roll again.',
   },
-  when: { all: 'Any roll', own: 'Your roll', guest: 'Others\u2019 roll', hub: 'Hub' },
+  when: { all: 'any roll', own: 'own roll', guest: 'others\u2019 rolls', hub: 'own roll' },
   endGame: 'End game', endSure: 'End this game for everyone?', endText: 'Everyone goes back to the room, and this game is lost.', keepPlaying: 'Keep playing',
   notice_ended: '{name} ended the game', notice_back: '{name} brought everyone back to the room',
   leave: 'Leave', stay: 'Stay', leaveSure: 'Leave this game?', leaveText: 'You can come back from the home page for 10 minutes.', leaveLast: 'Nobody else is here, so you will need the room code to come back.',
