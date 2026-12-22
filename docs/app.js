@@ -1,4 +1,4 @@
-import { CARDS, KEYS, PROJECTS, PROJECT_KEYS, MIN_PLAYERS, MAX_PLAYERS, canBuild, has, earns, total, forecast } from './game.js';
+import { CARDS, KEYS, PROJECTS, PROJECT_KEYS, MIN_PLAYERS, MAX_PLAYERS, GOAL_MIN, GOAL_MAX, GOAL_DEFAULT, canBuild, has, earns, total, forecast } from './game.js';
 import { connect, playersHere, trace, VERSION } from './net.js';
 import { t, LANGUAGES, language, setLanguage } from './strings.js';
 import { randomName } from './names.js';
@@ -506,6 +506,22 @@ function firstPicker(host) {
   return el('.first-pick', {}, el('p.muted', {}, t('goesFirst')), el('.segment', { role: 'group', ariaLabel: t('goesFirst') }, option(null), state.players.filter(p => p.online).map(p => option(p.id))));
 }
 
+// How the game is won: all four projects, or a number of credits the host sets.
+let lastGoal = GOAL_DEFAULT;
+function goalPicker(host) {
+  const goal = state.goal ?? null, send = n => net.send({ t: 'goal', goal: n });
+  if (goal) lastGoal = goal;
+  if (!host) return el('.first-shown', {}, el('span.muted', {}, t('winBy')), el('span.choice', {}, goal ? price(goal) : t('byProjects')));
+  const option = (on, label, n) => el('button', { type: 'button', ariaPressed: String(on), onclick: () => on || send(n) }, label);
+  const field = el('input.field', { type: 'number', inputMode: 'numeric', min: GOAL_MIN, max: GOAL_MAX, value: goal ?? '', ariaLabel: t('goalLabel'), onchange: () => {
+    const n = Math.round(Number(field.value));
+    if (field.value.trim() && Number.isFinite(n)) send(n); else field.value = goal;
+  } });
+  const step = (by, sign) => el('button.btn', { type: 'button', ariaLabel: t(by < 0 ? 'goalLess' : 'goalMore'), disabled: by < 0 ? goal <= GOAL_MIN : goal >= GOAL_MAX, onclick: () => send(goal + by) }, sign);
+  return el('.first-pick', {}, el('p.muted', {}, t('winBy')), el('.segment', { role: 'group', ariaLabel: t('winBy') }, option(!goal, t('byProjects'), null), option(!!goal, t('byCredits'), lastGoal)),
+    goal && el('.goalrow', {}, step(-5, '\u2212'), field, step(5, '+'), el('span.muted', {}, t('goalHint'))));
+}
+
 function lobby() {
   const host = state.you === state.host, online = state.players.filter(p => p.online).length;
   const act = (path, label, onclick) => el('button.act', { type: 'button', title: label, ariaLabel: label, onclick }, icon(path));
@@ -523,6 +539,7 @@ function lobby() {
       el('button.qrbtn', { type: 'button', title: t('copyLink'), ariaLabel: t('copyLink'), onclick: copyLink }, qr(), el('small.muted', {}, t('clickCopy'))),
       el('.coderow', {}, el('h1', {}, code), el('button.iconbtn', { type: 'button', title: t('copyCode'), ariaLabel: t('copyCode'), onclick: copyCode }, icon(COPY)))),
     el('ul.roster', {}, rows),
+    goalPicker(host),
     online >= MIN_PLAYERS && firstPicker(host),
     host && el('button.btn.primary', { disabled: online < MIN_PLAYERS, onclick: () => net.send({ t: 'start' }) }, t('start')),
     online < MIN_PLAYERS ? el('p.muted', {}, t('needPlayers')) : !host && el('p.muted', {}, t('waitHost', { name: nameOf(state.host) })))));
@@ -663,7 +680,8 @@ function fly(node, from, to, { ms = 650, wait = 0, grow = 1 } = {}) {
 const FLY_MS = 480;
 function setCredits(P, n) {
   P.shown = n;
-  P.credits.replaceChildren(price(n));
+  const goal = state.game?.goal;
+  P.credits.replaceChildren(price(n), goal ? el('span.goal', {}, `/${goal}`) : '');
   P.credits.setAttribute('aria-label', t('credits', { n }));
 }
 function bump(P, by) {
@@ -866,8 +884,8 @@ function drawResult(T, g, over) {
   const person = s => el('.wperson', {}, face(s.id), el('span.pname', {}, nameOf(s.id)));
   const plans = s => el('.plans', {}, PROJECT_KEYS.map(k => el('.plan' + (has(s, k) ? '.done' : ''), { title: cardName(k) }, art(k))));
   T.result = el('.veil' + (seen ? '.seen' : ''), { hidden: !!T.hide }, el('.result', { role: 'dialog', ariaLabel: t('result') },
-    el('.won', {}, person(w), plans(w)),
-    el('div', {}, el('h2', {}, w.id === state.you ? t('youWin') : t('wins', { name: nameOf(w.id) })), el('p.muted', {}, t('winText'))),
+    el('.won', {}, person(w), g.goal ? el('.wongoal', {}, price(w.credits)) : plans(w)),
+    el('div', {}, el('h2', {}, w.id === state.you ? t('youWin') : t('wins', { name: nameOf(w.id) })), el('p.muted', {}, g.goal ? t('winCredits', { n: g.goal }) : t('winText'))),
     el('.losers', {}, g.seats.filter(s => s !== w).map(s => el('.loser', {}, person(s), plans(s), el('span.credits', {}, price(s.credits))))),
     host ? el('.row', {}, el('button.btn.primary', { disabled: !enough, onclick: () => net.send({ t: 'start' }) }, t('again')), el('button.btn', { onclick: () => net.send({ t: 'lobby' }) }, t('backToRoom')))
       : el('p.muted', {}, t('waitAgain')),

@@ -8,6 +8,7 @@ export const STRINGS = {
     createRoom: 'Create a room', roomCode: 'Room code', join: 'Join', joinRoom: 'Join room {code}', backTo: 'Back to room {code}',
     howTo: 'How to play', rulesShort: 'Rules', settings: 'Settings', save: 'Save', cancel: 'Cancel', close: 'Close', profile: 'Your profile', editProfile: 'Edit your profile',
     copyLink: 'Copy invite link', clickCopy: 'Click to copy link', copyCode: 'Copy room code', codeCopied: 'Room code copied', copied: 'Link copied', qrLabel: 'QR code that opens the invite link for room {code}',
+    winBy: 'How to win', byProjects: 'All 4 projects', byCredits: 'Credits', goalLabel: 'Credits needed to win', goalLess: 'Fewer', goalMore: 'More', goalHint: 'First to reach it', winCredits: 'First to hold {n} credits',
     goesFirst: 'Who goes first', random: 'Random', host: 'Host', offline: 'Offline', openSeat: 'Open seat', removePlayer: 'Remove {name}',
     start: 'Start game', needPlayers: 'Invite at least one friend to start.', waitHost: 'Waiting for {name} to start the game.',
     debug: 'Debug mode', debugWhat: 'What debug mode does', debugOn: 'Debug', getLog: 'Debug log',
@@ -49,7 +50,7 @@ export const STRINGS = {
     err_missing: 'There is no open room with that code. Check it with your host.', err_playing: 'That room is in the middle of a game. Ask the host to return to the room, then join.', err_full: 'That room already has 4 players.',
     err_removed: 'The host removed you from the room.', err_bad: 'Could not join. Reload and try again.', err_picture: 'That file could not be read as a picture. Try a JPG or PNG.', err_code: 'Room codes have 5 letters or numbers.',
     rules: [
-      ['Goal', 'Be the first to finish all four projects.'],
+      ['Goal', 'Be the first to finish all four projects. If the host chose credits instead, be the first to hold that many at once. Projects still give their bonuses.'],
       ['Your turn', 'Tap the dice to roll. Every building with that number does its job. Then build one thing, or pass.'],
       ['Colors', 'Green pays its owner on anyone\u2019s roll. Blue pays only on your own roll. Red takes credits from whoever rolled. Gray hubs work on your own roll, one of each per player.'],
       ['Order', 'Red goes first, starting with the player before the roller. Then green and blue, then hubs. If you run out of credits, you owe nothing.'],
@@ -65,6 +66,7 @@ export const STRINGS = {
     createRoom: '建立房間', roomCode: '房間代碼', join: '加入', joinRoom: '加入房間 {code}', backTo: '回到房間 {code}',
     howTo: '玩法說明', rulesShort: '規則', settings: '設定', save: '儲存', cancel: '取消', close: '關閉', profile: '個人資料', editProfile: '編輯個人資料',
     copyLink: '複製邀請連結', clickCopy: '點一下複製連結', copyCode: '複製房間代碼', codeCopied: '已複製房間代碼', copied: '已複製連結', qrLabel: '房間 {code} 的邀請連結 QR 碼',
+    winBy: '獲勝條件', byProjects: '完成 4 項計畫', byCredits: '累積月幣', goalLabel: '獲勝所需的月幣', goalLess: '減少', goalMore: '增加', goalHint: '最先持有這個數量', winCredits: '最先持有 {n} 月幣',
     goesFirst: '誰先開始', random: '隨機', host: '房主', offline: '離線', openSeat: '空位', removePlayer: '移除 {name}',
     start: '開始遊戲', needPlayers: '至少邀請一位朋友才能開始。', waitHost: '等待 {name} 開始遊戲。',
     debug: '除錯模式', debugWhat: '除錯模式的用途', debugOn: '除錯中', getLog: '除錯紀錄',
@@ -106,7 +108,7 @@ export const STRINGS = {
     err_missing: '找不到這個代碼的房間，請向房主確認。', err_playing: '這個房間正在遊戲中。請房主先回到房間，你再加入。', err_full: '這個房間已經有 4 位玩家。',
     err_removed: '房主把你移出了房間。', err_bad: '無法加入，請重新整理再試一次。', err_picture: '無法讀取這個圖片檔，請改用 JPG 或 PNG。', err_code: '房間代碼是 5 個英文字母或數字。',
     rules: [
-      ['目標', '最先完成四項計畫的玩家獲勝。'],
+      ['目標', '最先完成四項計畫的玩家獲勝。如果房主改用月幣決勝，最先同時持有指定數量的玩家獲勝，計畫的加成照樣有效。'],
       ['輪到你時', '點骰子來擲，所有符合點數的建築都會生效。接著蓋一項，或是跳過。'],
       ['顏色', '綠色：任何人擲出，擁有者都有收入。藍色：只有自己擲出才有收入。紅色：向擲骰的人收錢。灰色樞紐：自己擲出才生效，每種只能有一棟。'],
       ['順序', '先結算紅色，從擲骰者的上一位玩家開始；再來是綠色和藍色，最後是樞紐。錢不夠付時，付到沒有為止，不會欠債。'],

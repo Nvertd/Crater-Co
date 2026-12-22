@@ -279,3 +279,38 @@ test('every language has every text, with the same blanks', () => {
   }
   assert.deepEqual(['zh-TW', 'zh', 'en-GB', 'fr'].map(matchLanguage), ['zh-Hant', 'zh-Hant', 'en', null]);
 });
+
+test('playing for credits: the first to hold the goal wins, on any turn', () => {
+  const g = setup([{ moss: 1 }, { moss: 3 }, { moss: 9 }], [8, 8, 8]);
+  g.goal = 10;
+  go(g, 1);
+  G.next(g);
+  assert.equal(g.seats[1].credits, 11);
+  G.next(g);
+  assert.deepEqual([g.phase, g.winner, g.seats[2].credits], ['over', 1, 8], 'later results are not paid');
+  const h = setup([{}, {}], [60, 0], [['thruster', 'neon', 'echo']]);
+  h.goal = 100; h.dice = [1]; h.phase = 'build';
+  assert.ok(G.build(h, 'a', 'gravity'));
+  assert.equal(h.phase, 'built', 'projects do not end it');
+});
+test('60 full games for credits, set by the host only', () => {
+  for (let r = 0; r < 60; r++) {
+    const n = 2 + r % 3, T = table(n);
+    T.say(1, { t: 'goal', goal: 40 });
+    assert.equal(T.room.goal, null);
+    for (const [ask, get] of [[3, 10], [9999, 500], [2.5, 500], ['50', 500], [null, null], [40, 40]]) { T.say(0, { t: 'goal', goal: ask }); assert.equal(T.room.goal, get); }
+    T.say(0, { t: 'start' });
+    T.say(0, { t: 'goal', goal: 10 });
+    assert.equal(T.room.goal, 40, 'fixed during a game');
+    const g = T.room.game;
+    let steps = 0;
+    while (g.phase !== 'over') {
+      assert.ok(++steps < 20000, 'ends');
+      if (T.jobs.size) T.tick(); else T.say(g.turn, bot(g, g.seats[g.turn].id));
+      T.last(0);
+      G.forecast(g, 0);
+    }
+    assert.ok(g.seats[g.winner].credits >= 40);
+    assert.ok(g.seats.every((s, i) => i === g.winner || s.credits < 40));
+  }
+});

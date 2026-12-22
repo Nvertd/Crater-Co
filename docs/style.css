@@ -100,6 +100,13 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 .segment { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 2px; background: var(--surface); border-radius: 10px; padding: 4px; }
 .segment button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 40px; padding: 0 8px; border-radius: 7px; font-weight: 700; color: var(--muted); transition: background .2s; }
 .segment button[aria-pressed="true"] { background: var(--line); color: var(--ink); }
+.goalrow { display: flex; align-items: center; gap: 8px; }
+.goalrow .field { width: 84px; text-align: center; font-weight: 800; appearance: textfield; -moz-appearance: textfield; }
+.goalrow .field::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.goalrow .muted { font-size: .875rem; white-space: nowrap; }
+.goalrow .btn { width: 44px; padding: 0; font-size: 1.25rem; }
+.goal { color: var(--muted); font-size: .7em; font-weight: 700; }
+.wongoal { font-size: 3rem; line-height: 1; }
 .first-shown { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 10px; background: var(--surface); }
 .choice { display: flex; align-items: center; gap: 6px; font-weight: 700; }
 .segment .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -366,6 +373,7 @@ dialog dt { font-weight: 800; }
   .others .plans, .others .town { gap: 4px; }
   .others .town { min-height: 28px; align-content: start; }
   .others .tile { height: 28px; padding: 0 5px; font-size: .75rem; border-radius: 7px; }
+  .others:not(.of1) .goal { display: none; }
   .others:not(.of1) .tile .art { display: none; }
   .others .tile .art { width: 18px; height: 18px; }
   .others .tile.pick { height: 36px; padding: 0 9px; }

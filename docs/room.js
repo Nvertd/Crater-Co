@@ -1,9 +1,9 @@
 // The referee: one Room per game code, run by the Cloudflare Durable Object.
-import { newGame, roll, landed, keep, next, pickPlayer, swap, build, skip, endTurn, canBuildAny, MIN_PLAYERS, MAX_PLAYERS } from './game.js';
+import { newGame, roll, landed, keep, next, pickPlayer, swap, build, skip, endTurn, canBuildAny, reached, GOAL_MIN, GOAL_MAX, MIN_PLAYERS, MAX_PLAYERS } from './game.js';
 import { randomName } from './names.js';
 
 // How long each step stays on screen.
-export const ROLL_MS = 650, INCOME_MS = 1000, GAP_MS = 200, BUILT_MS = 700, BROKE_MS = 1200;
+export const ROLL_MS = 650, INCOME_MS = 1000, GAP_MS = 200, WIN_MS = 750, BUILT_MS = 700, BROKE_MS = 1200;
 const die = () => { // 1 to 6, each equally likely
   const b = new Uint8Array(1);
   do crypto.getRandomValues(b); while (b[0] >= 252);
@@ -31,6 +31,7 @@ export class Room {
     this.nextNo = data?.nextNo ?? 1;
     this.first = data?.first ?? null; // who started the last game
     this.pick = data?.pick ?? null; // player id the host chose to go first, or null for random
+    this.goal = data?.goal ?? null; // credits to win, or null for all four projects
     this.debug = data?.debug ?? false;
     this.lines = data?.lines ?? [];
     this.began = data?.began ?? Date.now();
@@ -39,8 +40,8 @@ export class Room {
   }
 
   toJSON() {
-    const { players, owner, game, nextId, nextNo, first, pick, debug, lines, began, step: steps } = this;
-    return { players, owner, game, nextId, nextNo, first, pick, debug, lines, began, steps };
+    const { players, owner, game, nextId, nextNo, first, pick, goal, debug, lines, began, step: steps } = this;
+    return { players, owner, game, nextId, nextNo, first, pick, goal, debug, lines, began, steps };
   }
 
   // Debug mode only. Players appear as p1, p2... and never by name.
@@ -136,14 +137,18 @@ export class Room {
         const ids = here.map(x => x.id), chosen = ids.indexOf(this.pick), last = ids.indexOf(this.first);
         const start = g && last >= 0 ? (last + 1) % ids.length : !g && chosen >= 0 ? chosen : Math.floor(Math.random() * ids.length);
         this.first = ids[start];
-        this.game = newGame(ids, start, this.nextNo++);
-        this.log(`start ${ids.join(' ')} first=${this.first}`);
+        this.game = newGame(ids, start, this.nextNo++, this.goal);
+        this.log(`start ${ids.join(' ')} first=${this.first} goal=${this.goal ?? 'projects'}`);
         this.moved();
         break;
       }
       case 'first':
         if (!isHost || g || (msg.id !== null && !this.players.some(x => x.id === msg.id))) return;
         this.pick = msg.id;
+        break;
+      case 'goal':
+        if (!isHost || g || (msg.goal !== null && !Number.isInteger(msg.goal))) return;
+        this.goal = msg.goal === null ? null : Math.min(GOAL_MAX, Math.max(GOAL_MIN, msg.goal));
         break;
       case 'lobby':
         if (!isHost || !g) return;
@@ -197,7 +202,7 @@ export class Room {
     const g = this.game;
     if (this.paused) return; // it starts again when everyone is back
     const [ms, go] = g?.phase === 'rolling' ? [ROLL_MS, landed]
-      : g?.phase === 'income' ? [INCOME_MS + GAP_MS, next]
+      : g?.phase === 'income' ? [reached(g) >= 0 ? WIN_MS : INCOME_MS + GAP_MS, next]
       : g?.phase === 'built' ? [BUILT_MS, endTurn]
       : g?.phase === 'build' && !canBuildAny(g) ? [BROKE_MS, endTurn] : [];
     if (!go) return;
@@ -213,7 +218,7 @@ export class Room {
     this.save(this.toJSON());
     const players = this.players.map(({ id, name, online }) => ({ id, name, online }));
     for (const p of this.players) if (p.online) {
-      this.send(p.key, { t: 'state', you: p.id, host: this.host?.id, debug: this.debug, step: this.step, players, pick: this.players.some(x => x.id === this.pick) ? this.pick : null, game: this.game && this.view() });
+      this.send(p.key, { t: 'state', you: p.id, host: this.host?.id, debug: this.debug, goal: this.goal, step: this.step, players, pick: this.players.some(x => x.id === this.pick) ? this.pick : null, game: this.game && this.view() });
     }
   }
 

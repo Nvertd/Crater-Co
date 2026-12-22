@@ -1,6 +1,7 @@
 // The rules, with no interface and no timers. The room decides when each step plays.
 export const MIN_PLAYERS = 2, MAX_PLAYERS = 4;
 export const START_CREDITS = 3;
+export const GOAL_MIN = 10, GOAL_MAX = 500, GOAL_DEFAULT = 50; // credits to win, when the room plays for credits
 
 // when: 'all' pays on anyone's roll, 'own' only on your own roll,
 //       'guest' takes from whoever rolled, 'hub' is an own-roll special, one of each per player.
@@ -33,9 +34,10 @@ export const PROJECTS = {
 export const PROJECT_KEYS = Object.keys(PROJECTS);
 const COPIES = 6;
 
-export function newGame(ids, start = 0, no = 1) {
+// goal: credits needed to win, or null when finishing all four projects wins.
+export function newGame(ids, start = 0, no = 1, goal = null) {
   return {
-    no, turn: start, phase: 'roll', dice: null, rerolled: false, now: null, queue: [], bought: null, winner: null, round: 0,
+    no, goal, turn: start, phase: 'roll', dice: null, rerolled: false, now: null, queue: [], bought: null, winner: null, round: 0,
     seats: ids.map(id => ({ id, credits: START_CREDITS, cards: { moss: 1, hatch: 1 }, projects: [] })),
     supply: Object.fromEntries(KEYS.map(k => [k, CARDS[k].when === 'hub' ? ids.length : COPIES])),
   };
@@ -99,9 +101,17 @@ const take = (from, to, most) => {
   to.credits += n;
   return n;
 };
+// Who has reached the credits goal. Only one player gains at a time, so there is never a tie.
+export const reached = g => (g.goal ? g.seats.findIndex(s => s.credits >= g.goal) : -1);
 // Plays the next result, or opens the build step when none are left.
 export function next(g) {
   g.now = null;
+  if (reached(g) >= 0) {
+    g.queue = [];
+    g.phase = 'over';
+    g.winner = reached(g);
+    return;
+  }
   const me = g.seats[g.turn];
   while (g.queue.length) {
     const e = g.queue.shift(), s = g.seats[e.to];
@@ -177,7 +187,7 @@ export function build(g, id, key) {
     g.supply[key]--;
   }
   g.bought = { by: g.turn, key };
-  if (s.projects.length === PROJECT_KEYS.length) {
+  if (!g.goal && s.projects.length === PROJECT_KEYS.length) {
     g.phase = 'over';
     g.winner = g.turn;
   } else g.phase = 'built';
@@ -199,7 +209,7 @@ export function endTurn(g) {
 // What a roll would change for one player, played out with the real rules on a copy.
 // Where a beacon lets the roller choose who pays, it is played for and against them.
 function outcome(g, at, roller, n, spare) {
-  const c = structuredClone({ ...g, queue: [], now: null, turn: roller, dice: n > 6 ? [6, n - 6] : [n] });
+  const c = structuredClone({ ...g, goal: null, queue: [], now: null, turn: roller, dice: n > 6 ? [6, n - 6] : [n] });
   payday(c);
   while (c.phase !== 'build') {
     if (c.phase === 'beacon') {

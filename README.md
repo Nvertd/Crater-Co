@@ -2,6 +2,7 @@
 
 An online dice game for 2 to 4 friends, made by Nvertd with Claude. Roll the dice, collect credits,
 and be the first to finish all four projects of your moon colony.
+The host can instead set a number of credits: the first to hold that many wins.
 
 Play: https://nvertd.github.io/Crater-Co/
 
