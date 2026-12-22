@@ -1,22 +1,18 @@
-// Chooses a bot's moves. Level 5 plays the best it knows. Lower levels make the mistakes people make:
-//   sight    how much it plans towards winning, instead of grabbing what pays soon and always buying something
+// Chooses a bot's moves. With full planning and nothing else it plays the best it knows.
+// The traits (docs/traits.js) make the mistakes people make:
+//   planning how much it plans towards winning, instead of grabbing what pays soon and always buying something
 //   odds     rough math: a fixed idea, new each game, that some buildings are better than they are
 //   recent   overvalues buildings whose numbers came up lately
-//   slip     how far from the best a choice may be when several look good; worse when a rival is close to winning
+//   slips    how far from the best a choice may be when several look good; worse when a rival is close to winning
 //   habit    how strongly its personality shows (see STYLES)
 //   grudge   how often the beacon goes to whoever took credits from it last, instead of the best target
-// A purchase that wins the game is never missed, and no level sees hidden results.
+// A purchase that wins the game is never missed, and no bot sees hidden results.
 import { CARDS, KEYS, PROJECT_KEYS, count, has, pickPlayer, swap } from '../docs/game.js';
 import { copy, purchases, rolled, rolling, value } from './plan.js';
 import { PROJECTS_MODE, CREDITS_MODE } from './weights.js';
 
-export const LEVELS = {
-  1: { sight: .1, odds: .5, recent: .3, slip: .55, habit: .45, grudge: .8 },
-  2: { sight: .35, odds: .35, recent: .2, slip: .35, habit: .4, grudge: .6 },
-  3: { sight: .65, odds: .2, recent: .1, slip: .2, habit: .3, grudge: .4 },
-  4: { sight: .9, odds: .08, recent: .04, slip: .08, habit: .15, grudge: .15 },
-  5: { sight: 1, odds: 0, recent: 0, slip: 0, habit: 0, grudge: 0 },
-};
+// Each trait at 10, in the units that choices are scored in.
+const FULL = { odds: .6, recent: .3, slips: .6, habit: .5, grudge: 1 };
 // Personalities. Each gives a purchase (null for none) a liking from -1 to 1.
 // dice: liking for two dice over one. again: liking for rolling again over keeping.
 export const STYLES = {
@@ -49,9 +45,9 @@ const pressed = g => g.seats.some((s, i) => i !== g.turn && (g.goal ? s.credits 
 
 // Returns { move, ms }: a message like a player would send, and how long to seem to think.
 // mind comes from newMind; rolls holds the latest totals.
-export function think(g, level, mind = newMind(), rolls = []) {
-  const L = LEVELS[level], W = g.goal ? CREDITS_MODE : PROJECTS_MODE, me = g.seats[g.turn], deep = level >= 4, style = STYLES[mind.style], habit = style ? L.habit : 0;
-  const slip = L.slip * (pressed(g) ? 1.4 : 1), noise = (much = 1) => (slip ? gauss() * slip * much : 0);
+export function think(g, traits, mind = newMind(), rolls = []) {
+  const L = Object.fromEntries(Object.entries(FULL).map(([k, most]) => [k, traits[k] / 10 * most])), sight = .1 + traits.planning * .09, W = g.goal ? CREDITS_MODE : PROJECTS_MODE, me = g.seats[g.turn], deep = traits.planning >= 9, style = STYLES[mind.style], habit = style ? L.habit : 0;
+  const slip = L.slips * (pressed(g) ? 1.4 : 1), noise = (much = 1) => (slip ? gauss() * slip * much : 0);
   // Quick when one choice stands out, slower when it is close.
   const pace = list => {
     const [a, b] = list.map(x => x.score).sort((x, y) => y - x);
@@ -85,7 +81,7 @@ export function think(g, level, mind = newMind(), rolls = []) {
     }
     case 'build': return choose(purchases(W, g).map(({ key, v }) => {
       const hits = CARDS[key] ? rolls.filter(n => CARDS[key].on.includes(n)).length : 0;
-      return { move: key ? { t: 'build', key } : { t: 'skip' }, score: v === 1 ? 99 : L.sight * logit(v) + (1 - L.sight) * tempting(g, key) + (CARDS[key] ? mind.taste[key] * L.odds + Math.min(hits, 3) * L.recent : 0) + habit * (style?.likes(key) ?? 0) + noise() };
+      return { move: key ? { t: 'build', key } : { t: 'skip' }, score: v === 1 ? 99 : sight * logit(v) + (1 - sight) * tempting(g, key) + (CARDS[key] ? mind.taste[key] * L.odds + Math.min(hits, 3) * L.recent : 0) + habit * (style?.likes(key) ?? 0) + noise() };
     }));
   }
 }

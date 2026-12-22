@@ -5,7 +5,8 @@ import * as G from '../docs/game.js';
 import { Room, cleanName } from '../docs/room.js';
 import { FIRST, SECOND, randomName } from '../docs/names.js';
 import { STRINGS, LANGUAGES, matchLanguage } from '../docs/strings.js';
-import { think, newMind, LEVELS, STYLES } from '../worker/bot.js';
+import { think, newMind, STYLES } from '../worker/bot.js';
+import { TRAITS, preset, levelOf } from '../docs/traits.js';
 import { stamped } from '../stamp.js';
 
 const rnd = n => Math.floor(Math.random() * n);
@@ -324,10 +325,16 @@ test('bots fill open seats, give way to people, and only the host controls them'
   assert.deepEqual(room.players.map(p => !!p.bot), [false, false, true, true]);
   assert.ok(room.players.every(p => cleanName(p.name) === p.name && p.name));
   T.say(1, { t: 'level', level: 5 });
-  assert.equal(room.level, 3);
-  for (const level of [0, 6, 2.5, '4']) { T.say(0, { t: 'level', level }); assert.equal(room.level, 3); }
+  T.say(1, { t: 'trait', key: 'slips', value: 1 });
+  assert.equal(levelOf(room.traits), 3);
+  for (const level of [0, 6, 2.5, '4']) { T.say(0, { t: 'level', level }); assert.equal(levelOf(room.traits), 3); }
   T.say(0, { t: 'level', level: 5 });
-  assert.equal(room.level, 5);
+  assert.equal(levelOf(room.traits), 5);
+  for (const [key, value] of [['slips', 11], ['slips', -1], ['slips', 1.5], ['constructor', 1], ['nope', 1]]) { T.say(0, { t: 'trait', key, value }); assert.equal(levelOf(room.traits), 5); }
+  T.say(0, { t: 'trait', key: 'slips', value: 1 });
+  assert.deepEqual([T.last(1).level, T.last(1).traits.slips, T.last(1).traits.planning], [null, 1, 10], 'adjusted by hand');
+  T.say(0, { t: 'trait', key: 'slips', value: 0 });
+  assert.equal(T.last(1).level, 5, 'back on a preset');
   assert.equal(room.join('k'.repeat(20), { name: 'Late' }), null, 'a friend takes the newest bot\u2019s seat');
   assert.deepEqual(room.players.map(p => !!p.bot), [false, false, true, false]);
   T.say(0, { t: 'kick', id: room.players[2].id });
@@ -353,9 +360,9 @@ test('one person and bots play full games at every level', () => {
   }
 });
 test('every level takes a purchase that wins', () => {
-  for (const level of Object.keys(LEVELS)) for (let i = 0; i < 20; i++) {
+  for (const level of [1, 2, 3, 4, 5]) for (let i = 0; i < 20; i++) {
     const g = setup([{ moss: 1 }, { moss: 1 }], [30, 5], [['thruster', 'neon', 'echo']]);
     g.phase = 'build'; g.dice = [1, 2];
-    assert.deepEqual(think(g, Number(level), newMind(Object.keys(STYLES)[i % 3])).move, { t: 'build', key: 'gravity' });
+    assert.deepEqual(think(g, preset(level), newMind(Object.keys(STYLES)[i % 3])).move, { t: 'build', key: 'gravity' });
   }
 });

@@ -2,6 +2,7 @@ import { CARDS, KEYS, PROJECTS, PROJECT_KEYS, MIN_PLAYERS, MAX_PLAYERS, GOAL_MIN
 import { connect, playersHere, trace, VERSION } from './net.js';
 import { t, LANGUAGES, language, setLanguage } from './strings.js';
 import { randomName } from './names.js';
+import { TRAITS, TRAIT_MAX } from './traits.js';
 import { artSvg, kindSvg, CREDIT } from './art.js';
 import { GAMES_URL, REPORT_REPO, LOG_BRANCH } from './config.js';
 import { cleanName, NAME_MAX, ROLL_MS } from './room.js';
@@ -56,6 +57,7 @@ const COPY = '<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H
 const SIGNAL = '<path d="M2.5 9a14 14 0 0 1 19 0M6 12.8a9 9 0 0 1 12 0M9.3 16.4a4.2 4.2 0 0 1 5.4 0M12 20v.01"/>';
 const CROSS = '<path d="M6 6l12 12M18 6L6 18"/>';
 const PEOPLE = '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/>';
+const CHEVRON = '<path d="M6 9.5l6 6 6-6"/>';
 const HOUSE = '<path d="M3.5 11.5 12 4l8.5 7.5M6 9.5V20h12V9.5M10 20v-5.5h4V20"/>';
 const DICE = '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9v.01M15 9v.01M12 12v.01M9 15v.01M15 15v.01"/>';
 const GEAR = '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>';
@@ -528,13 +530,27 @@ function goalPicker(host) {
     goal && el('.goalrow', {}, step(-5, '\u2212'), field, step(5, '+'), el('span.muted', {}, t('goalHint'))));
 }
 
-// How well the bots play. The host drags; the others only see the level.
+// How well the bots play. The levels are presets of the traits under Advanced, which the host can also set
+// one by one. The others only see the level.
+let advanced = false;
 function levelPicker(host) {
-  const level = state.level;
-  if (!host) return el('.first-shown', {}, el('span.muted', {}, t('botLevel')), el('span.choice', {}, t('levelOf', { n: level })));
-  const shown = el('b', {}, t('levelOf', { n: level }));
-  const range = el('input.notches', { type: 'range', min: 1, max: 5, step: 1, value: level, ariaLabel: t('botLevel'), oninput: () => { shown.textContent = t('levelOf', { n: range.value }); }, onchange: () => net.send({ t: 'level', level: Number(range.value) }) });
-  return el('.first-pick', {}, el('p.muted.levelhead', {}, t('botLevel'), shown), el('.slider', {}, el('.ticks', { ariaHidden: 'true' }, [1, 2, 3, 4, 5].map(() => el('i'))), range));
+  const { level, traits } = state, name = n => (n ? t('levelOf', { n }) : t('custom'));
+  if (!host) return el('.first-shown', {}, el('span.muted', {}, t('botLevel')), el('span.choice', {}, name(level)));
+  const slider = (id, label, min, max, value, say, send) => el('.slider', {}, el('.ticks', { ariaHidden: 'true' }, Array.from({ length: max - min + 1 }, () => el('i'))),
+    el('input.notches', { type: 'range', id, min, max, step: 1, value, ariaLabel: label, oninput: e => say(Number(e.target.value)), onchange: e => send(Number(e.target.value)) }));
+  const shown = el('b', {}, name(level)), text = t('traits');
+  const main = slider('level', t('botLevel'), 1, 5, level ?? 3, n => { shown.textContent = name(n); main.classList.remove('off'); }, n => net.send({ t: 'level', level: n }));
+  main.classList.toggle('off', !level);
+  // On a preset that the thumb already rests on, a tap changes nothing, so it is sent anyway.
+  if (!level) main.lastChild.addEventListener('click', e => net.send({ t: 'level', level: Number(e.target.value) }));
+  const box = el('.traits', { id: 'traits', hidden: !advanced }, TRAITS.map(key => {
+    const n = el('b', {}, String(traits[key])), [label, what] = text[key];
+    return el('.trait', {}, el('p.levelhead', {}, el('span', {}, label), n), el('small.muted', {}, what),
+      slider('trait-' + key, label, 0, TRAIT_MAX, traits[key], v => { n.textContent = v; }, value => net.send({ t: 'trait', key, value })));
+  }));
+  const more = el('button.link.more', { type: 'button', id: 'advanced', ariaExpanded: String(advanced), onclick: () => { advanced = !advanced; box.hidden = !advanced; more.ariaExpanded = String(advanced); } }, t('advanced'), icon(CHEVRON));
+  more.setAttribute('aria-controls', 'traits');
+  return el('.first-pick', {}, el('p.muted.levelhead', {}, t('botLevel'), shown), main, more, box);
 }
 
 function lobby() {
@@ -547,6 +563,7 @@ function lobby() {
       : host && act(CROSS, t('removePlayer', { name: p.name }), () => net.send({ t: 'kick', id: p.id }))));
   while (rows.length < MAX_PLAYERS) rows.push(host ? el('li.empty', {}, el('button.addbot', { type: 'button', onclick: () => net.send({ t: 'bot' }) }, el('.avatar', {}, '+'), el('span.who', {}, t('addBot')))) : el('li.empty', {}, el('.avatar'), el('span.who', {}, t('openSeat'))));
   const exit = el('button.link.iconbtn', { type: 'button', title: t('leave'), ariaLabel: t('leave'), onclick: leave }, icon(EXIT));
+  const focus = document.activeElement?.id; // the page is drawn again after every change
   screen(el('.home.lobby', {}, el('.corner.left', {}, exit), el('.corner', {}, debugTools(),
     el('button.btn.howto', { type: 'button', onclick: howTo }, t('howTo')),
     el('button.link.iconbtn', { type: 'button', title: t('connInfo'), ariaLabel: t('connInfo'), onclick: connInfo }, icon(SIGNAL)), languageButton(), themeButton()), el('div.homebox', {},
@@ -559,6 +576,7 @@ function lobby() {
     online >= MIN_PLAYERS && firstPicker(host),
     host && el('button.btn.primary', { disabled: online < MIN_PLAYERS, onclick: () => net.send({ t: 'start' }) }, t('start')),
     online < MIN_PLAYERS ? el('p.muted', {}, t('needPlayers')) : !host && el('p.muted', {}, t('waitHost', { name: nameOf(state.host) })))));
+  if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
 }
 
 // ---- Table: built once per game, then updated in place so things can animate -

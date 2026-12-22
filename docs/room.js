@@ -1,6 +1,7 @@
 // The referee: one Room per game code, run by the Cloudflare Durable Object.
 import { newGame, roll, landed, keep, next, pickPlayer, swap, build, skip, endTurn, canBuildAny, reached, GOAL_MIN, GOAL_MAX, total, MIN_PLAYERS, MAX_PLAYERS } from './game.js';
 import { randomName } from './names.js';
+import { TRAITS, TRAIT_MAX, preset, levelOf } from './traits.js';
 
 // How long each step stays on screen.
 export const ROLL_MS = 650, INCOME_MS = 1000, GAP_MS = 200, WIN_MS = 750, BUILT_MS = 700, BROKE_MS = 1200;
@@ -33,7 +34,7 @@ export class Room {
     this.first = data?.first ?? null; // who started the last game
     this.pick = data?.pick ?? null; // player id the host chose to go first, or null for random
     this.goal = data?.goal ?? null; // credits to win, or null for all four projects
-    this.level = data?.level ?? 3; // how well the bots play, 1 to 5
+    this.traits = data?.traits ?? preset(data?.level ?? 3); // how the bots play
     this.minds = data?.minds ?? {}; // what each bot carries through a game
     this.rolls = data?.rolls ?? []; // the latest totals
     this.debug = data?.debug ?? false;
@@ -44,8 +45,8 @@ export class Room {
   }
 
   toJSON() {
-    const { players, owner, game, nextId, nextNo, first, pick, goal, level, minds, rolls, debug, lines, began, step: steps } = this;
-    return { players, owner, game, nextId, nextNo, first, pick, goal, level, minds, rolls, debug, lines, began, steps };
+    const { players, owner, game, nextId, nextNo, first, pick, goal, traits, minds, rolls, debug, lines, began, step: steps } = this;
+    return { players, owner, game, nextId, nextNo, first, pick, goal, traits, minds, rolls, debug, lines, began, steps };
   }
 
   // Debug mode only. Players appear as p1, p2... and never by name.
@@ -147,7 +148,7 @@ export class Room {
         this.game = newGame(ids, start, this.nextNo++, this.goal);
         this.rolls = [];
         this.minds = Object.fromEntries(here.filter(x => x.bot).map(x => [x.id, this.bots.newMind(x.style)]));
-        this.log(`start ${ids.join(' ')} first=${this.first} goal=${this.goal ?? 'projects'} bots=${here.filter(x => x.bot).map(x => x.id).join(' ') || 'none'} level=${this.level}`);
+        this.log(`start ${ids.join(' ')} first=${this.first} goal=${this.goal ?? 'projects'} bots=${here.filter(x => x.bot).map(x => x.id).join(' ') || 'none'} traits=${TRAITS.map(k => this.traits[k]).join('/')}`);
         this.moved();
         break;
       }
@@ -170,7 +171,11 @@ export class Room {
       }
       case 'level':
         if (!isHost || g || ![1, 2, 3, 4, 5].includes(msg.level)) return;
-        this.level = msg.level;
+        this.traits = preset(msg.level);
+        break;
+      case 'trait':
+        if (!isHost || g || !TRAITS.includes(msg.key) || !Number.isInteger(msg.value) || msg.value < 0 || msg.value > TRAIT_MAX) return;
+        this.traits = { ...this.traits, [msg.key]: msg.value };
         break;
       case 'lobby':
         if (!isHost || !g) return;
@@ -256,7 +261,7 @@ export class Room {
     if (!g || g.phase === 'over') return null;
     const { id } = g.seats[g.turn];
     if (!this.bots || !this.players.find(p => p.id === id)?.bot) return null;
-    const { move, ms } = this.bots.think(g, this.level, this.minds[id], this.rolls);
+    const { move, ms } = this.bots.think(g, this.traits, this.minds[id], this.rolls);
     return [ms, () => { if (this.act(g, id, move)) this.record(id, move); }];
   }
 
@@ -264,7 +269,7 @@ export class Room {
     this.save(this.toJSON());
     const players = this.players.map(({ id, name, online, bot }) => ({ id, name, online, bot }));
     for (const p of this.people) {
-      this.send(p.key, { t: 'state', you: p.id, host: this.host?.id, debug: this.debug, goal: this.goal, level: this.level, step: this.step, players, pick: this.players.some(x => x.id === this.pick) ? this.pick : null, game: this.game && this.view() });
+      this.send(p.key, { t: 'state', you: p.id, host: this.host?.id, debug: this.debug, goal: this.goal, level: levelOf(this.traits), traits: this.traits, step: this.step, players, pick: this.players.some(x => x.id === this.pick) ? this.pick : null, game: this.game && this.view() });
     }
   }
 
