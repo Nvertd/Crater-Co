@@ -52,6 +52,7 @@ const STRINGS = {
     ['Colors', 'Green pays its owner on anyone\u2019s roll. Blue pays only on your own roll. Red takes credits from whoever rolled. Gray hubs work on your own roll, one of each per player.'],
     ['Order', 'Red goes first, starting with the player before the roller. Then green and blue, then hubs. If you run out of credits, you owe nothing.'],
     ['Earnings table', 'Shows what you would gain or lose on every roll, right now. Two numbers mean it depends on who rolls or who they pick. Faded numbers need Twin Thrusters.'],
+    ['Icons', 'Small icons mark building types. A card showing 2\u00d7 and an icon pays 2 for each building you own with that icon.'],
     ['Building', 'Tap a yellow card to read it, then tap it again to build it.'],
   ],
 };

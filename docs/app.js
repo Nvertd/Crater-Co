@@ -2,7 +2,7 @@ import { CARDS, KEYS, PROJECTS, PROJECT_KEYS, MIN_PLAYERS, MAX_PLAYERS, canBuild
 import { connect, playersHere, trace, VERSION } from './net.js';
 import { t } from './strings.js';
 import { randomName } from './names.js';
-import { artSvg, CREDIT } from './art.js';
+import { artSvg, kindSvg, CREDIT } from './art.js';
 import { REPORT_REPO, LOG_BRANCH } from './config.js';
 import { cleanName, NAME_MAX, ROLL_MS } from './room.js';
 import qrcode from './vendor/qrcode.js';
@@ -66,6 +66,15 @@ const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h
 
 
 const art = key => { const e = el('span.art', { ariaHidden: 'true' }); e.innerHTML = artSvg(key); return e; };
+const LINKED = ['garden', 'bot', 'dig', 'shop', 'lounge']; // types that something else counts
+const kindIcon = kind => { const e = el('span.kindicon.k-' + kind, { role: 'img', ariaLabel: t('kinds')[kind], title: t('kinds')[kind] }); e.innerHTML = kindSvg(kind); return e; };
+// A card's own type, or what it is paid for: "3 x" the icon of the type it counts.
+function link(key) {
+  const c = CARDS[key];
+  if (key === 'neon') return el('span.link2', {}, '+1', kindIcon('shop'), kindIcon('lounge'));
+  if (c?.per) return el('span.link2', {}, `${c.pay}\u00d7`, kindIcon(c.per));
+  return LINKED.includes(c?.kind) ? el('span.link2', {}, kindIcon(c.kind)) : null;
+}
 const price = n => { const e = el('span.price', {}, el('span.moon', { ariaHidden: 'true' }), String(n)); e.firstChild.innerHTML = CREDIT; return e; };
 const cardName = key => t('cards')[key];
 const range = key => CARDS[key]?.on.join('\u2013') ?? '';
@@ -89,7 +98,7 @@ const newDie = n => setDie(el('span.die', { ariaHidden: 'true' }), n);
 function marketCard(key, tag = 'button') {
   const c = CARDS[key], left = el('span.left');
   const cost = el('span.cost', {}, price(c.cost));
-  const e = el(tag + '.card.' + c.when, {}, el('span.on', {}, range(key)), left, art(key), el('span.title', {}, cardName(key)), cost);
+  const e = el(tag + '.card.' + c.when, {}, el('span.on', {}, range(key)), left, art(key), el('span.title', {}, cardName(key)), cost, link(key) ?? '');
   e.left = left;
   e.cost = cost;
   return e;
@@ -507,7 +516,7 @@ function buildTable(g) {
     const mine = i === mineAt, P = { id: s.id, i, mine, avatar: el('.avatar'), name: el('.name'), credits: el('span.credits'), shown: s.credits, tiles: new Map(), projects: new Map() };
     P.town = el('.town', { role: 'group' });
     P.plans = el('.plans', { role: 'group' }, PROJECT_KEYS.map(k => {
-      const b = el('button.plan', { type: 'button', onclick: () => mine ? tapBuild(k) : look(k, i, P.root) }, art(k), mine && el('span.title', {}, cardName(k)), mine && el('span.cost', {}, price(PROJECTS[k].cost)));
+      const b = el('button.plan', { type: 'button', onclick: () => mine ? tapBuild(k) : look(k, i, P.root) }, art(k), mine && el('span.title', {}, cardName(k)), mine && link(k), mine && el('span.cost', {}, price(PROJECTS[k].cost)));
       b.about = { key: k, owner: i, by: () => P.root };
       P.projects.set(k, b);
       return b;
@@ -593,9 +602,9 @@ function drawInfo() {
   if (!at) return T.info.replaceChildren();
   const { key, owner } = at, c = CARDS[key], seat = g.seats[owner], fact = (label, value) => el('div', {}, el('dt', {}, t(label)), el('dd', {}, value));
   T.info.replaceChildren(
-    el('.dhead.' + (c?.when ?? 'project'), {}, art(key), el('div', {}, el('b', {}, cardName(key)), c && el('span.on', {}, range(key)))),
+    el('.dhead.' + (c?.when ?? 'project'), {}, art(key), el('div', {}, el('b', {}, cardName(key)), c && el('span.on', {}, range(key))), link(key)),
     el('p', {}, does(key, seat)),
-    el('dl', {}, c ? [fact('works', t('when')[c.when]), fact('type', t('kinds')[c.kind]), fact('cost', price(c.cost)), fact('leftNow', String(g.supply[key])),
+    el('dl', {}, c ? [fact('works', t('when')[c.when]), fact('type', el('span.kindname', {}, LINKED.includes(c.kind) && kindIcon(c.kind), t('kinds')[c.kind])), fact('cost', price(c.cost)), fact('leftNow', String(g.supply[key])),
       fact('owned', String(seat.cards[key] ?? 0)), c.per && fact('earnsNow', price(earns(seat, key)))].filter(Boolean)
       : [fact('cost', price(PROJECTS[key].cost)), fact('state', t(has(seat, key) ? 'finished' : 'unfinished'))]),
     T.sel === key ? el('b.again', {}, t('tapAgain')) : '');

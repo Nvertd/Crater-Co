@@ -26,3 +26,13 @@ const ART = {
 export const artSvg = key => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ART[key]}</svg>`;
 // The currency: a crescent moon.
 export const CREDIT = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M20.5 14.500A9 9 0 1 1 9.5 3.500a7.2 7.2 0 0 0 11 11z"/></svg>';
+
+// One small solid badge per building type that other cards count.
+const KIND = {
+  garden: '<path d="M5 19C4 9 10 4 20 4c0 10-5 16-13 15z"/><path class="cut" d="M4 21C7 15 10 12 14 10"/>',
+  bot: '<path d="M11 3h2v4h5a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h5z"/><path class="cut" d="M9 12v1.500M15 12v1.500M9.500 17h5"/>',
+  dig: '<path d="M8 3h8l5 7-9 11L3 10z"/><path class="cut" d="M3.500 10h17M9 10l3 10 3-10"/>',
+  shop: '<path d="M4 8h16l-1 11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path class="line" d="M8.500 11V7a3.500 3.500 0 0 1 7 0v4"/>',
+  lounge: '<path d="M6 11V7a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4a2.500 2.500 0 0 1 3 2.500V18H3v-4.500A2.500 2.500 0 0 1 6 11zM5 18h3v3H5zM16 18h3v3h-3z"/><path class="cut" d="M7.500 14h9"/>',
+};
+export const kindSvg = kind => `<svg viewBox="0 0 24 24">${KIND[kind].replaceAll('500', '5')}</svg>`;

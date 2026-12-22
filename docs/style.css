@@ -8,6 +8,7 @@
   --pick: #fbc02d; --on-pick: #202225; --turn: #c950e8; --focus: #8ea1ff;
   /* Buildings: pays on any roll, on your own roll, takes from guests, hubs */
   --all: #52c79a; --own: #5cc0f5; --guest: #ff8371; --hub: #ccd1da; --project: #e3e5e8;
+  --k-garden: #a5d65c; --k-bot: #ffab5e; --k-dig: #8fd8e8; --k-shop: #f29bb8; --k-lounge: #d3b88f;
   --card: #1e1f22; --card-line: #4f545c;
   --ease: cubic-bezier(.3, .7, .2, 1);
   font-family: "Red Hat Display", system-ui, sans-serif;
@@ -20,6 +21,7 @@
   --pick: #e8a300; --focus: #2f59d9;
   --turn: #a02cc4;
   --all: #14775a; --own: #0a679e; --guest: #bb3522; --hub: #56607a; --project: #232b42;
+  --k-garden: #55850f; --k-bot: #b85c00; --k-dig: #1f7f94; --k-shop: #b83a68; --k-lounge: #85642f;
   --card: #fff; --card-line: #cbd2de;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -161,6 +163,19 @@ summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 .card .art { grid-column: 1 / -1; justify-self: center; height: 100%; max-height: 72px; min-height: 0; aspect-ratio: 1; }
 .card .title { grid-column: 1 / -1; font-weight: 700; font-size: .8125rem; line-height: 1.2; }
 .card .cost { grid-column: 1 / -1; font-size: .875rem; font-weight: 800; }
+/* Building types, marked on the cards that have them and on the cards that count them. */
+.kindicon { display: inline-block; width: 1.4em; height: 1.4em; flex: none; color: var(--k); }
+.kindicon svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.kindicon .cut { fill: none; stroke: var(--card); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.kindicon .line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.k-garden { --k: var(--k-garden); } .k-bot { --k: var(--k-bot); } .k-dig { --k: var(--k-dig); } .k-shop { --k: var(--k-shop); } .k-lounge { --k: var(--k-lounge); }
+.link2 { display: inline-flex; align-items: center; gap: 2px; font-weight: 800; font-size: .875rem; line-height: 1; font-variant-numeric: lining-nums; }
+.card .link2 { position: absolute; right: 9px; bottom: 9px; }
+.dhead .link2 { margin-left: auto; font-size: 1.0625rem; }
+.kindname { display: inline-flex; align-items: center; gap: 5px; }
+.self .plan .link2 { grid-column: 3; grid-row: 1 / 3; font-size: .8125rem; }
+.self .plan .cost { grid-column: 2; grid-row: 2; }
+.plan.done .kindicon { color: inherit; } .plan.done .cut { stroke: var(--project); }
 .card.out { opacity: .4; }
 .card.hot { box-shadow: inset 0 0 0 2px var(--c); }
 .card.chosen { transform: translateY(-4px); }
@@ -257,7 +272,7 @@ summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 .self .who2 .avatar { --s: 42px; }
 .self .credits { font-size: 1.5rem; margin-left: auto; }
 .self .plans { justify-content: flex-end; }
-.self .plan { width: auto; height: 46px; padding: 4px 12px 4px 6px; display: grid; grid-template-columns: 34px auto; align-items: center; column-gap: 7px; text-align: left; color: var(--ink); }
+.self .plan { width: auto; height: 46px; padding: 4px 12px 4px 6px; display: grid; grid-template-columns: 34px auto auto; align-items: center; column-gap: 7px; text-align: left; color: var(--ink); }
 .self .plan.done { color: var(--card); }
 .self .plan .art { grid-row: 1 / 3; opacity: .75; }
 .self .plan.done .art { opacity: 1; }
@@ -353,6 +368,8 @@ dialog dt { font-weight: 800; }
   .card .left { font-size: .6875rem; }
   .card .title { font-size: .6875rem; letter-spacing: -.01em; line-height: 1.05; }
   .card .cost { font-size: .8125rem; line-height: 1.2; }
+  .card .link2 { right: 5px; bottom: 5px; font-size: .75rem;  flex-direction: column; align-items: flex-end; }
+  .card.chosen .link2, .self .plan .link2 { display: none; } /* no room beside the word Build */
   .self { grid-template-columns: minmax(0, 1fr); }
   .stats { padding: 4px 6px; border-radius: 12px; }
   .stats tr > :first-child { width: 46px; line-height: 1.05; }
