@@ -1,15 +1,16 @@
 // The referee: one Room per game code, run by the Cloudflare Durable Object.
-import { newGame, roll, landed, keep, next, pickPlayer, swap, build, skip, endTurn, canBuildAny, reached, GOAL_MIN, GOAL_MAX, total, MIN_PLAYERS, MAX_PLAYERS } from './game.js';
+import { newGame, roll, landed, keep, next, pickPlayer, swap, give, build, skip, finish, endTurn, canBuildAny, reached, GOAL_MIN, GOAL_MAX, total, MIN_PLAYERS, MAX_PLAYERS } from './game.js';
 import { randomName } from './names.js';
 import { TRAITS, TRAIT_MAX, preset, levelOf } from './traits.js';
 
 // How long each step stays on screen.
 export const ROLL_MS = 650, INCOME_MS = 1000, GAP_MS = 200, WIN_MS = 750, BUILT_MS = 700, BROKE_MS = 1200;
-const die = () => { // 1 to 6, each equally likely
-  const b = new Uint8Array(1);
-  do crypto.getRandomValues(b); while (b[0] >= 252);
-  return b[0] % 6 + 1;
+const below = n => { // 0 to n - 1, each equally likely
+  const b = new Uint8Array(1), limit = 256 - 256 % n;
+  do crypto.getRandomValues(b); while (b[0] >= limit);
+  return b[0] % n;
 };
+const die = () => below(6) + 1;
 
 export const NAME_MAX = 12;
 // English letters and digits only.
@@ -33,6 +34,7 @@ export class Room {
     this.nextNo = data?.nextNo ?? 1;
     this.first = data?.first ?? null; // who started the last game
     this.pick = data?.pick ?? null; // player id the host chose to go first, or null for random
+    this.edition = data?.edition ?? 1; // 1 or 2, see game.js
     this.goal = data?.goal ?? null; // credits to win, or null for all four projects
     this.traits = data?.traits ?? preset(data?.level ?? 3); // how the bots play
     this.minds = data?.minds ?? {}; // what each bot carries through a game
@@ -45,8 +47,8 @@ export class Room {
   }
 
   toJSON() {
-    const { players, owner, game, nextId, nextNo, first, pick, goal, traits, minds, rolls, debug, lines, began, step: steps } = this;
-    return { players, owner, game, nextId, nextNo, first, pick, goal, traits, minds, rolls, debug, lines, began, steps };
+    const { players, owner, game, nextId, nextNo, first, pick, edition, goal, traits, minds, rolls, debug, lines, began, step: steps } = this;
+    return { players, owner, game, nextId, nextNo, first, pick, edition, goal, traits, minds, rolls, debug, lines, began, steps };
   }
 
   // Debug mode only. Players appear as p1, p2... and never by name.
@@ -124,6 +126,7 @@ export class Room {
       case 'keep':
       case 'player':
       case 'swap':
+      case 'give':
       case 'build':
       case 'skip': {
         // no and step make sure that a late or repeated tap cannot act on a newer moment.
@@ -145,16 +148,20 @@ export class Room {
         const ids = here.map(x => x.id), chosen = ids.indexOf(this.pick), last = ids.indexOf(this.first);
         const start = g && last >= 0 ? (last + 1) % ids.length : !g && chosen >= 0 ? chosen : Math.floor(Math.random() * ids.length);
         this.first = ids[start];
-        this.game = newGame(ids, start, this.nextNo++, this.goal);
+        this.game = newGame(ids, start, this.nextNo++, this.goal, this.edition, below);
         this.rolls = [];
         this.minds = Object.fromEntries(here.filter(x => x.bot).map(x => [x.id, this.bots.newMind(x.style)]));
-        this.log(`start ${ids.join(' ')} first=${this.first} goal=${this.goal ?? 'projects'} bots=${here.filter(x => x.bot).map(x => x.id).join(' ') || 'none'} traits=${TRAITS.map(k => this.traits[k]).join('/')}`);
+        this.log(`start ${ids.join(' ')} first=${this.first} edition=${this.edition} goal=${this.goal ?? 'projects'} bots=${here.filter(x => x.bot).map(x => x.id).join(' ') || 'none'} traits=${TRAITS.map(k => this.traits[k]).join('/')}`);
         this.moved();
         break;
       }
       case 'first':
         if (!isHost || g || (msg.id !== null && !this.players.some(x => x.id === msg.id))) return;
         this.pick = msg.id;
+        break;
+      case 'edition':
+        if (!isHost || g || (msg.edition !== 1 && msg.edition !== 2)) return;
+        this.edition = msg.edition;
         break;
       case 'goal':
         if (!isHost || g || (msg.goal !== null && !Number.isInteger(msg.goal))) return;
@@ -216,6 +223,7 @@ export class Room {
       case 'keep': return keep(g, id);
       case 'player': return pickPlayer(g, id, msg.id);
       case 'swap': return swap(g, id, msg.id, msg.give, msg.get);
+      case 'give': return give(g, id, msg.give);
       case 'build': return build(g, id, msg.key);
       case 'skip': return skip(g, id);
     }
@@ -232,7 +240,7 @@ export class Room {
   remember() {
     const g = this.game;
     if (g?.phase === 'rolling') this.rolls = [...this.rolls, total(g)].slice(-6);
-    if (g?.phase === 'income') for (const [from, to] of g.now.moves) {
+    if (g?.phase === 'income' || g?.phase === 'bonus') for (const [from, to] of g.now.moves) {
       const mind = from !== null && this.minds[g.seats[from].id];
       if (mind) mind.grudge = g.seats[to].id;
     }
@@ -245,8 +253,9 @@ export class Room {
     if (this.paused) return; // it starts again when everyone is back
     const [ms, go] = g?.phase === 'rolling' ? [ROLL_MS, landed]
       : g?.phase === 'income' ? [reached(g) >= 0 ? WIN_MS : INCOME_MS + GAP_MS, next]
-      : g?.phase === 'built' ? [BUILT_MS, endTurn]
-      : g?.phase === 'build' && !canBuildAny(g) ? [BROKE_MS, endTurn] : this.botMove(g) ?? [];
+      : g?.phase === 'bonus' ? [reached(g) >= 0 ? WIN_MS : INCOME_MS + GAP_MS, endTurn]
+      : g?.phase === 'built' ? [BUILT_MS, finish]
+      : g?.phase === 'build' && !canBuildAny(g) ? [BROKE_MS, finish] : this.botMove(g) ?? [];
     if (!go) return;
     this.cancel = this.later(() => {
       this.cancel = null;
@@ -269,13 +278,13 @@ export class Room {
     this.save(this.toJSON());
     const players = this.players.map(({ id, name, online, bot }) => ({ id, name, online, bot }));
     for (const p of this.people) {
-      this.send(p.key, { t: 'state', you: p.id, host: this.host?.id, debug: this.debug, goal: this.goal, level: levelOf(this.traits), traits: this.traits, step: this.step, players, pick: this.players.some(x => x.id === this.pick) ? this.pick : null, game: this.game && this.view() });
+      this.send(p.key, { t: 'state', you: p.id, host: this.host?.id, debug: this.debug, edition: this.edition, goal: this.goal, level: levelOf(this.traits), traits: this.traits, step: this.step, players, pick: this.players.some(x => x.id === this.pick) ? this.pick : null, game: this.game && this.view() });
     }
   }
 
-  // Results still to come stay on the server.
+  // Results still to come and the order of the decks stay on the server.
   view() {
-    const { queue, ...game } = this.game;
+    const { queue, decks, ...game } = this.game;
     return { ...game, broke: game.phase === 'build' && !canBuildAny(this.game) };
   }
 

@@ -29,7 +29,7 @@ test('starting table', () => {
 });
 
 test('each building pays the right player the right amount', () => {
-  for (const [key, c] of Object.entries(G.CARDS)) if (c.when === 'all' || c.when === 'own') for (const n of c.on) {
+  for (const [key, c] of G.KEYS.map(k => [k, G.CARDS[k]])) if (c.when === 'all' || c.when === 'own') for (const n of c.on) {
     const d = n > 6 ? [6, n - 6] : [n];
     for (const mine of [true, false]) {
       const own = { [key]: 2, ...(c.per === 'bot' ? { kennel: 3 } : c.per === 'dig' ? { quarry: 1, drill: 1 } : c.per === 'garden' ? { moss: 2, glow: 1 } : {}) };
@@ -126,15 +126,16 @@ test('building: price, stock, one hub each, and the win', () => {
 
 function bot(g, id) {
   const me = g.seats[g.turn];
-  if (g.phase === 'roll') return { t: 'roll', n: G.has(me, 'thruster') && rnd(2) ? 2 : 1 };
+  if (g.phase === 'roll') return { t: 'roll', n: G.twoDice(g, me) && rnd(2) ? 2 : 1 };
   if (g.phase === 'choice') return rnd(2) ? { t: 'keep' } : { t: 'roll' };
   if (g.phase === 'beacon') return { t: 'player', id: g.seats.find(s => s !== me && s.credits).id };
   if (g.phase === 'dock') {
-    const o = g.seats.find(s => s !== me && Object.keys(s.cards).some(k => G.CARDS[k].when !== 'hub'));
-    const f = s => Object.keys(s.cards).find(k => G.CARDS[k].when !== 'hub');
+    const o = g.seats.find(s => s !== me && Object.keys(s.cards).some(k => G.movable(g, k)));
+    const f = s => Object.keys(s.cards).find(k => G.movable(g, k));
     return o && f(me) && rnd(3) ? { t: 'swap', id: o.id, give: f(me), get: f(o) } : { t: 'swap' };
   }
-  const p = G.PROJECT_KEYS.filter(k => G.canBuild(g, k)), c = G.KEYS.filter(k => G.canBuild(g, k));
+  if (g.phase === 'give') return { t: 'give', give: Object.keys(me.cards)[rnd(Object.keys(me.cards).length)] };
+  const p = (g.ed === 2 ? G.LANDMARK_KEYS : G.PROJECT_KEYS).filter(k => G.canBuild(g, k)), c = G.cardsOf(g).filter(k => G.canBuild(g, k));
   const key = p.length ? p[0] : rnd(3) ? c[rnd(c.length)] : null;
   return key ? { t: 'build', key } : { t: 'skip' };
 }
@@ -364,5 +365,112 @@ test('every level takes a purchase that wins', () => {
     const g = setup([{ moss: 1 }, { moss: 1 }], [30, 5], [['thruster', 'neon', 'echo']]);
     g.phase = 'build'; g.dice = [1, 2];
     assert.deepEqual(think(g, preset(level), newMind(Object.keys(STYLES)[i % 3])).move, { t: 'build', key: 'gravity' });
+  }
+});
+
+// ---- Second edition ----
+const second = (cards, credits, marks = []) => {
+  const g = G.newGame(cards.map((_, i) => 'abcd'[i]), 0, 1, null, 2);
+  g.setup = 0; g.phase = 'roll';
+  g.seats.forEach((s, i) => { s.cards = { ...cards[i] }; s.credits = credits[i]; s.projects = [...(marks[i] ?? [])]; });
+  return g;
+};
+const offer = (g, ...keys) => keys.forEach(k => { g.supply[k] = 1; });
+const settle = g => { while (g.phase === 'income') G.next(g); };
+const buy = (g, key) => { g.phase = 'build'; g.dice ??= [1]; offer(g, key); assert.ok(G.build(g, g.seats[g.turn].id, key), key); if (g.phase === 'built') G.finish(g); };
+
+test('second edition: the decks and the offer', () => {
+  const g = G.newGame(['a', 'b', 'c'], 1, 1, null, 2), copies = k => g.supply[k] + Object.values(g.decks).flat().filter(x => x === k).length;
+  assert.equal(G.KEYS2.length, 20);
+  assert.equal(G.LANDMARK_KEYS.length, 20);
+  assert.equal(G.KEYS2.reduce((a, k) => a + copies(k), 0), 86, 'the rulebook counts 86 buildings');
+  assert.ok(G.LANDMARK_KEYS.every(k => copies(k) === 1));
+  for (const row of Object.values(g.rows)) assert.equal(new Set(row).size, 5);
+  assert.ok(g.rows.low.every(k => G.CARDS[k].on[0] <= 6) && g.rows.high.every(k => G.CARDS[k].on[0] > 6));
+  assert.deepEqual([money(g), g.phase, g.turn, g.setup], [[5, 5, 5], 'build', 1, 9]);
+  assert.ok(G.LANDMARK_KEYS.every(k => !G.canBuild(g, k)), 'no landmarks while opening');
+  for (let i = 0; i < 9; i++) { assert.equal(g.turn, (1 + i) % 3); assert.equal(g.phase, 'build'); G.skip(g, g.seats[g.turn].id); }
+  assert.deepEqual([g.phase, g.turn, g.setup], ['roll', 1, 0]);
+  assert.ok(!G.LANDMARK_KEYS.some(k => ['rocket', 'scope'].includes(k) && G.newGame(['a', 'b'], 0, 1, 50, 2).decks.marks.includes(k)), 'left out when playing for credits');
+});
+test('second edition: payouts', () => {
+  for (const key of G.KEYS2) for (const n of G.CARDS[key].on) {
+    const c = G.CARDS[key], feed = { flower: { bloom: 2 }, dig: { quarry2: 1, drill2: 1 }, fruit: { vine: 1, glow2: 1 }, lounge: { noodle: 1, grill: 1 } }[c.per] ?? {};
+    if (c.when === 'hub') continue;
+    const dice = n > 6 ? [6, n - 6] : [n], base = second([{ ...feed }, {}, {}], [20, 20, 20]), g = second([{ ...feed, [key]: 2 }, {}, {}], [20, 20, 20]);
+    for (const x of [base, g]) { x.turn = c.when === 'guest' ? 1 : 0; go(x, ...dice); settle(x); }
+    assert.equal(g.seats[0].credits - base.seats[0].credits, 2 * c.pay * (c.per ? 2 : 1), key + ' on ' + n);
+  }
+  let g = second([{ party2: 2 }, { algae: 1 }, {}], [0, 9, 4]);
+  go(g, 3, 4); settle(g);
+  assert.deepEqual(money(g), [10, 6, 0], 'two parties take 6 each, after the bank has paid');
+  g = second([{ vault: 2 }, {}, {}], [1, 45, 10]);
+  go(g, 4, 4); settle(g);
+  assert.deepEqual(money(g), [34, 12, 10], 'half, then half of what is left if still over 10');
+  g = second([{}, {}], [0, 3]);
+  go(g, 4); settle(g);
+  assert.deepEqual([money(g), g.phase], [[1, 3], 'build'], 'nobody builds with empty hands');
+  g = second([{ dock2: 1 }, { drill2: 1 }], [3, 3]);
+  go(g, 6);
+  assert.equal(g.phase, 'dock');
+  assert.ok(G.swap(g, 'a', 'b', 'dock2', 'drill2'), 'hubs can move');
+});
+test('second edition: lasting landmarks work for everyone', () => {
+  let g = second([{ moss2: 1, noodle: 1 }, { moss2: 1 }], [5, 5], [[], ['market', 'brewery']]);
+  g.turn = 1; go(g, 1); settle(g);
+  assert.deepEqual(money(g), [5 + 4 + 2, 5 - 4 + 2]);
+  g = second([{ foundry2: 1, quarry2: 1 }, {}], [5, 5], [[], ['smelter']]);
+  go(g, 4, 4); settle(g);
+  assert.equal(g.seats[0].credits, 9, 'the boost is for the buildings themselves');
+  g = second([{ moss2: 1 }, {}, {}], [5, 1, 9], [[], ['lab', 'shrine', 'movers', 'canyon', 'shelter']]);
+  go(g, 6, 6); settle(g);
+  assert.deepEqual([money(g), g.phase], [[16, 0, 7], 'give']);
+  assert.equal(G.give(g, 'a', 'vine'), false);
+  assert.ok(G.give(g, 'a', 'moss2')); settle(g);
+  assert.deepEqual([g.seats[0].cards, g.seats[2].cards, g.phase], [{}, { moss2: 1 }, 'build']);
+  G.skip(g, 'a');
+  assert.deepEqual([g.phase, g.turn, g.extra], ['roll', 0, true]);
+  for (const [dice, expect] of [[[1, 2], 8], [[3], 5]]) { g = second([{}, {}], [5, 5], [[], ['shelter']]); go(g, ...dice); settle(g); assert.equal(g.seats[0].credits, expect); }
+  g = second([{ moss2: 1 }, {}], [5, 5], [[], ['port']]);
+  go(g, 3); G.skip(g, 'a');
+  assert.deepEqual([g.phase, g.seats[0].credits], ['bonus', 10]);
+  G.endTurn(g); assert.equal(g.turn, 1);
+});
+test('second edition: landmarks that work once, prices and winning', () => {
+  const start = () => second([{}, { hatch2: 2, tea2: 1 }, { grill: 3 }], [30, 13, 5], [[], ['port'], ['lab', 'mall']]);
+  const after = { bistro: [24, 11, 3], press: [22, 11, 5], studio: [22, 12, 2], relic: [24, 7, 5], archive: [26, 10, 0], commons: [12, 12, 12] };
+  for (const [key, expect] of Object.entries(after)) { const g = start(); buy(g, key); assert.equal(g.phase, 'bonus', key); assert.deepEqual(money(g), expect, key); G.endTurn(g); assert.equal(g.turn, 1); }
+  let g = start(); buy(g, 'relay'); assert.deepEqual([g.turn, g.phase], [0, 'roll'], 'another turn');
+  go(g, 3); settle(g); G.skip(g, 'a'); G.endTurn(g); assert.equal(g.turn, 1, 'only one');
+  g = start();
+  assert.deepEqual([0, 1, 2].map(i => G.costOf(g, 'port', g.seats[i])), [12, 16, 22]);
+  assert.deepEqual([0, 1, 2].map(i => G.costOf(g, 'rocket', g.seats[i])), [45, 38, 25]);
+  g.phase = 'build'; offer(g, 'bank'); assert.ok(G.canBuild(g, 'bank'));
+  g.seats[1].projects = []; assert.equal(G.canBuild(g, 'bank'), false, 'only for the last one without a landmark');
+  g.seats[0].projects = ['bank']; g.seats[1].projects = ['scope'];
+  assert.deepEqual([G.costOf(g, 'port'), G.costOf(g, 'rocket')], [14, 31]);
+  g = start(); g.turn = 2; g.seats[2].credits = 22; buy(g, 'canyon');
+  assert.deepEqual([g.phase, g.winner], ['over', 2], 'the third landmark wins');
+  g = start(); g.seats[0].credits = 45; buy(g, 'rocket');
+  assert.deepEqual([g.phase, g.winner], ['over', 0]);
+});
+test('second edition: 150 full games in a room, by landmarks and by credits', () => {
+  for (let r = 0; r < 150; r++) {
+    const n = 2 + r % 3, T = table(n), goal = r % 5 ? null : 60;
+    T.say(1, { t: 'edition', edition: 2 });
+    assert.equal(T.room.edition, 1, 'the host decides');
+    T.say(0, { t: 'edition', edition: 2 }); T.say(0, { t: 'goal', goal }); T.say(0, { t: 'start' });
+    const g = T.room.game;
+    let steps = 0;
+    while (g.phase !== 'over') {
+      assert.ok(++steps < 20000, 'ends');
+      if (T.jobs.size) T.tick(); else { const s = T.room.step; T.say(g.turn, bot(g, g.seats[g.turn].id)); assert.notEqual(T.room.step, s, 'stuck in ' + g.phase); }
+      assert.ok(g.seats.every(s => s.credits >= 0 && Number.isInteger(s.credits)));
+      if (steps % 9 === 0) { const held = k => g.seats.reduce((a, s) => a + (s.cards[k] ?? 0), 0) + g.supply[k] + Object.values(g.decks).flat().filter(x => x === k).length; assert.equal(G.KEYS2.reduce((a, k) => a + held(k), 0), 86); G.forecast(g, 0); }
+    }
+    const w = g.seats[g.winner];
+    assert.ok(goal ? w.credits >= goal : w.projects.length === 3 || w.projects.includes('rocket'));
+    const seen = T.last(0).game;
+    assert.ok(!seen.decks && !seen.queue, 'the decks stay hidden');
   }
 });

@@ -4,11 +4,14 @@ An online dice game for 2 to 4 friends or bots, made by Nvertd with Claude. Roll
 and be the first to finish all four projects of your moon colony.
 The host can instead set a number of credits: the first to hold that many wins.
 
+A switch in the room turns on the second edition: a market that keeps changing, two dice from the start, and
+twenty landmarks to share. The first to build three of them wins.
+
 Play: https://nvertd.github.io/Crater-Co/
 
 ## Credit
 
-The dice economy is inspired by **Machi Koro**, designed by **Masao Suganuma**. Crater Co is an
+The dice economy is inspired by **Machi Koro** and **Machi Koro 2**, designed by **Masao Suganuma**. Crater Co is an
 unofficial, independent game with its own name, theme, artwork, wording and code. It is not affiliated
 with or endorsed by the makers of Machi Koro. If you enjoy it, please buy the original.
 

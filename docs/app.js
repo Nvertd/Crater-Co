@@ -1,8 +1,8 @@
-import { CARDS, KEYS, PROJECTS, PROJECT_KEYS, MIN_PLAYERS, MAX_PLAYERS, GOAL_MIN, GOAL_MAX, GOAL_DEFAULT, canBuild, has, earns, total, forecast } from './game.js';
+import { CARDS, KEYS, PROJECTS, PROJECT_KEYS, LANDMARKS, LANDMARKS_TO_WIN, OPENING, MIN_PLAYERS, MAX_PLAYERS, GOAL_MIN, GOAL_MAX, GOAL_DEFAULT, canBuild, cardsOf, costOf, has, isMark, movable, twoDice, earns, total, forecast } from './game.js';
 import { connect, playersHere, trace, VERSION } from './net.js';
 import { t, LANGUAGES, language, setLanguage } from './strings.js';
 import { randomName } from './names.js';
-import { TRAITS, TRAIT_MAX } from './traits.js';
+import { TRAITS, TRAIT_MAX, preset, levelOf } from './traits.js';
 import { artSvg, kindSvg, CREDIT } from './art.js';
 import { GAMES_URL, REPORT_REPO, LOG_BRANCH } from './config.js';
 import { cleanName, NAME_MAX, ROLL_MS } from './room.js';
@@ -63,30 +63,34 @@ const DICE = '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9v.01
 const GEAR = '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>';
 const STOP = '<circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx=".5"/>';
 const PEN = '<path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/>', CROWN = '<path d="M4 18h16M4.5 14.5 3 6.5l5 3.5 4-6 4 6 5-3.5-1.5 8z"/>';
+const SWAP = '<path d="M4 9h15l-4-4.5M20 15H5l4 4.5"/>', TOWER = '<path d="M4 20h16M6 20V10h12v10M4.5 10 12 4l7.5 6M12 20v-4"/>';
 const EXIT = '<path d="M14 4H6v16h8M11 12h10M17.5 8.5 21 12l-3.5 3.5"/>', BUG = '<path d="M8 9a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM4 8l4 2M20 8l-4 2M3.5 13H8M16 13h4.5M4 19l4-2M20 19l-4-2"/>';
 // Words on wide screens, icons on phones.
 const tool = (path, label, onclick, cls = '') => el('button.link.tool' + cls, { onclick, title: label, ariaLabel: label }, icon(path), el('span.word', {}, label));
-const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>', MOON = '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.500z"/>';
+const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>', MOON = '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>';
 
 
 const art = key => { const e = el('span.art', { ariaHidden: 'true' }); e.innerHTML = artSvg(key); return e; };
-const LINKED = ['garden', 'bot', 'dig', 'shop', 'lounge']; // types that something else counts
+const LINKED = ['garden', 'bot', 'dig', 'shop', 'lounge', 'fruit', 'flower']; // types that something else counts
 const kindIcon = kind => { const e = el('span.kindicon.k-' + kind, { role: 'img', ariaLabel: t('kinds')[kind], title: t('kinds')[kind] }); e.innerHTML = kindSvg(kind); return e; };
 // A card's own type, or what it is paid for: "3 x" the icon of the type it counts.
 function link(key) {
   const c = CARDS[key];
   if (key === 'neon') return el('span.link2', {}, '+1', kindIcon('shop'), kindIcon('lounge'));
+  if (LANDMARKS[key]?.boosts) return el('span.link2', {}, '+1', kindIcon(LANDMARKS[key].boosts));
   if (c?.per) return el('span.link2', {}, `${c.pay}\u00d7`, kindIcon(c.per));
   return LINKED.includes(c?.kind) ? el('span.link2', {}, kindIcon(c.kind)) : null;
 }
 const price = n => { const e = el('span.price', {}, el('span.moon', { ariaHidden: 'true' }), String(n)); e.firstChild.innerHTML = CREDIT; return e; };
-const cardName = key => t('cards')[key];
-const range = key => CARDS[key]?.on.join('\u2013') ?? '';
+const cardName = key => t('cards')[key] ?? t('cards')[key.replace(/2$/, '')]; // a building in both editions has one name
+// The numbers a card works on. A landmark has none, so it says for whom it works.
+const range = key => CARDS[key]?.on.join('\u2013') ?? (isMark(key) ? t(LANDMARKS[key].all ? 'markAll' : LANDMARKS[key].now ? 'markNow' : 'markOwn') : '');
+const styleOf = key => CARDS[key]?.when ?? (isMark(key) ? 'mark' : 'project');
 // What a building does, in one line. With an owner it counts their bonuses.
 function does(key, seat) {
   const c = CARDS[key], text = t('does');
   const line = text[key] ?? text[c.per ? 'per' : c.when];
-  const n = !c ? 0 : c.per || !seat ? c.pay : earns(seat, key);
+  const n = !c ? 0 : c.per || !seat ? c.pay : earns(seat, key, state?.game);
   return line.replace('{n}', n).replace('{kind}', c?.per ? t('kinds')[c.per] : '');
 }
 const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
@@ -100,9 +104,9 @@ const newDie = n => setDie(el('span.die', { ariaHidden: 'true' }), n);
 
 // One card of the market. The same drawing is used on the home page.
 function marketCard(key, tag = 'button') {
-  const c = CARDS[key], left = el('span.left');
-  const cost = el('span.cost', {}, price(c.cost));
-  const e = el(tag + '.card.' + c.when, {}, el('span.on', {}, range(key)), left, art(key), el('span.title', {}, cardName(key)), cost, link(key) ?? '');
+  const left = el('span.left');
+  const cost = el('span.cost', {}, price(CARDS[key]?.cost ?? LANDMARKS[key].costs[0]));
+  const e = el(tag + '.card.' + styleOf(key), {}, el('span.on', {}, range(key)), left, art(key), el('span.title', {}, cardName(key)), cost, link(key) ?? '');
   e.left = left;
   e.cost = cost;
   return e;
@@ -232,7 +236,8 @@ function credit() {
   return el('p.credit', {}, before, el('strong', {}, 'Nvertd'), mid, el('a', { href: 'https://claude.ai', target: '_blank', rel: 'noopener' }, 'Claude'), end);
 }
 function howTo() {
-  dialog(el('h2', {}, t('howTo')), el('dl', {}, t('rules').map(([a, b]) => el('div', {}, el('dt', {}, a), el('dd', {}, b)))), credit(),
+  const second = (state?.game?.ed ?? state?.edition) === 2;
+  dialog(el('h2', {}, t('howTo')), el('dl', {}, t(second ? 'rules2' : 'rules').map(([a, b]) => el('div', {}, el('dt', {}, a), el('dd', {}, b)))), credit(),
     close => el('.row', {}, el('button.btn.primary', { onclick: close }, t('close'))));
 }
 
@@ -344,6 +349,7 @@ function onMessage(msg) {
   if (msg.t === 'state') {
     if (!state) { history.replaceState(null, '', '#' + code); store.set('room' + mySlot, code); store.set('last' + mySlot, code); if (msg.debug) net.send({ t: 'note', text: device() }); }
     state = msg;
+    if (wanted) Object.assign(state, { traits: wanted, level: levelOf(wanted) });
     store.set('lastAt' + mySlot, Date.now());
   }
   if (state) render();
@@ -514,47 +520,79 @@ function firstPicker(host) {
   return el('.first-pick', {}, el('p.muted', {}, t('goesFirst')), el('.segment', { role: 'group', ariaLabel: t('goesFirst') }, option(null), state.players.filter(p => p.online).map(p => option(p.id))));
 }
 
-// How the game is won: all four projects, or a number of credits the host sets.
+// One big switch between the editions. The icons and words inside say what changes.
+function editionPicker(host) {
+  const on = state.edition === 2;
+  if (!host) return el('.first-shown', {}, el('span.muted', {}, t('edition')), el('span.choice', {}, t(on ? 'edition2' : 'edition1')));
+  const box = el('input', { type: 'checkbox', id: 'edition', checked: on, onchange: () => net.send({ t: 'edition', edition: box.checked ? 2 : 1 }) });
+  box.setAttribute('role', 'switch');
+  box.setAttribute('aria-describedby', 'edition-about');
+  return el('label.bigswitch' + (on ? '.on' : ''), {}, art('rocket'), el('span.bigtitle', {}, el('b', {}, t('edition2')), el('small.muted', {}, t('editionFrom'))), box,
+    el('span.bits', { id: 'edition-about' }, [SWAP, TOWER, DICE, CROWN].map((path, i) => el('span', {}, icon(path), t('editionBits')[i]))));
+}
+
+// How the game is won: all four projects or three landmarks, or a number of credits the host sets.
 let lastGoal = GOAL_DEFAULT;
 function goalPicker(host) {
-  const goal = state.goal ?? null, send = n => net.send({ t: 'goal', goal: n });
+  const all = t(state.edition === 2 ? 'byMarks' : 'byProjects'), goal = state.goal ?? null, send = n => net.send({ t: 'goal', goal: n });
   if (goal) lastGoal = goal;
-  if (!host) return el('.first-shown', {}, el('span.muted', {}, t('winBy')), el('span.choice', {}, goal ? price(goal) : t('byProjects')));
+  if (!host) return el('.first-shown', {}, el('span.muted', {}, t('winBy')), el('span.choice', {}, goal ? price(goal) : all));
   const option = (on, label, n) => el('button', { type: 'button', ariaPressed: String(on), onclick: () => on || send(n) }, label);
   const field = el('input.field', { type: 'number', inputMode: 'numeric', min: GOAL_MIN, max: GOAL_MAX, value: goal ?? '', ariaLabel: t('goalLabel'), onchange: () => {
     const n = Math.round(Number(field.value));
     if (field.value.trim() && Number.isFinite(n)) send(n); else field.value = goal;
   } });
   const step = (by, sign) => el('button.btn', { type: 'button', ariaLabel: t(by < 0 ? 'goalLess' : 'goalMore'), disabled: by < 0 ? goal <= GOAL_MIN : goal >= GOAL_MAX, onclick: () => send(goal + by) }, sign);
-  return el('.first-pick', {}, el('p.muted', {}, t('winBy')), el('.segment', { role: 'group', ariaLabel: t('winBy') }, option(!goal, t('byProjects'), null), option(!!goal, t('byCredits'), lastGoal)),
+  return el('.first-pick', {}, el('p.muted', {}, t('winBy')), el('.segment', { role: 'group', ariaLabel: t('winBy') }, option(!goal, all, null), option(!!goal, t('byCredits'), lastGoal)),
     goal && el('.goalrow', {}, step(-5, '\u2212'), field, step(5, '+'), el('span.muted', {}, t('goalHint'))));
 }
 
 // How well the bots play. The levels are presets of the traits under Advanced, which the host can also set
 // one by one. The others only see the level.
 let advanced = false;
+let dragging = false; // the page is not drawn again under a slider that is being moved
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => {
+  if (dragging) setTimeout(() => { dragging = false; if (state) render(); });
+});
+// What the host has just set. States sent before the server heard of it would move the sliders back.
+let wanted = null;
+function setTraits(traits, msg) {
+  state.traits = wanted = traits;
+  state.level = levelOf(traits);
+  clearTimeout(setTraits.timer);
+  setTraits.timer = setTimeout(() => { wanted = null; }, 1500);
+  net.send(msg);
+}
 function levelPicker(host) {
-  const { level, traits } = state, name = n => (n ? t('levelOf', { n }) : t('custom'));
-  if (!host) return el('.first-shown', {}, el('span.muted', {}, t('botLevel')), el('span.choice', {}, name(level)));
-  const slider = (id, label, min, max, value, say, send) => {
-    const ticks = el('.ticks', { ariaHidden: 'true' }, Array.from({ length: max - min + 1 }, () => el('i')));
-    const fill = n => { ticks.style.setProperty('--at', (n - min) / (max - min)); [...ticks.children].forEach((x, i) => x.classList.toggle('past', i + min < n)); }; // colored up to the thumb
-    fill(value);
-    return el('.slider', {}, ticks, el('input.notches', { type: 'range', id, min, max, step: 1, value, ariaLabel: label, oninput: e => { fill(Number(e.target.value)); say(Number(e.target.value)); }, onchange: e => send(Number(e.target.value)) }));
+  const name = n => (n ? t('levelOf', { n }) : t('custom')), text = t('traits');
+  if (!host) return el('.first-shown', {}, el('span.muted', {}, t('botLevel')), el('span.choice', {}, name(state.level)));
+  const slider = (id, label, min, max, value, changed) => {
+    const input = el('input', { type: 'range', id, min, max, step: 1, value, ariaLabel: label, onpointerdown: () => { dragging = true; }, oninput: () => { fill(); changed(Number(input.value)); } });
+    const fill = () => input.style.setProperty('--at', (input.value - min) / (max - min)); // colored up to the handle
+    input.show = n => { input.value = n; fill(); };
+    fill();
+    return input;
   };
-  const shown = el('b', {}, name(level)), text = t('traits');
-  const main = slider('level', t('botLevel'), 1, 5, level ?? 3, n => { shown.textContent = name(n); main.classList.remove('off'); }, n => net.send({ t: 'level', level: n }));
-  main.classList.toggle('off', !level);
-  // On a preset that the thumb already rests on, a tap changes nothing, so it is sent anyway.
-  if (!level) main.lastChild.addEventListener('click', e => net.send({ t: 'level', level: Number(e.target.value) }));
-  const box = el('.traits', { id: 'traits', hidden: !advanced }, TRAITS.map(key => {
-    const n = el('b', {}, String(traits[key])), [label, what] = text[key];
-    return el('.trait', {}, el('p.levelhead', {}, el('span', {}, label), n), el('small.muted', {}, what),
-      slider('trait-' + key, label, 0, TRAIT_MAX, traits[key], v => { n.textContent = v; }, value => net.send({ t: 'trait', key, value })));
-  }));
+  // Every step counts at once: the sliders below follow the level, and the level follows them.
+  const shown = el('output'), choose = n => { setTraits(preset(n), { t: 'level', level: n }); show(); };
+  const main = slider('level', t('botLevel'), 1, 5, state.level ?? 3, choose);
+  main.addEventListener('click', () => { if (!state.level) choose(Number(main.value)); }); // the same level again brings its preset back
+  const rows = TRAITS.map(key => {
+    const n = el('output'), [label, what] = text[key];
+    const input = slider('trait-' + key, label, 0, TRAIT_MAX, state.traits[key], value => { setTraits({ ...state.traits, [key]: value }, { t: 'trait', key, value }); show(); });
+    return { key, n, input, box: el('.level', {}, el('.levelname', {}, el('span', {}, label), n), input, el('small.muted', {}, what)) };
+  });
+  const show = () => {
+    shown.textContent = name(state.level);
+    main.classList.toggle('custom', !state.level);
+    if (state.level) main.show(state.level);
+    for (const { key, n, input } of rows) { n.textContent = state.traits[key]; input.show(state.traits[key]); }
+  };
+  show();
+  const box = el('.traits', { id: 'traits', hidden: !advanced }, rows.map(r => r.box));
   const more = el('button.link.more', { type: 'button', id: 'advanced', ariaExpanded: String(advanced), onclick: () => { advanced = !advanced; box.hidden = !advanced; more.ariaExpanded = String(advanced); } }, t('advanced'), icon(CHEVRON));
   more.setAttribute('aria-controls', 'traits');
-  return el('.first-pick', {}, el('p.muted.levelhead', {}, t('botLevel'), shown), main, more, box);
+  return el('.first-pick', {}, el('.level', {}, el('.levelname', {}, el('span', {}, t('botLevel')), shown), main, el('.marks5', { ariaHidden: 'true' }, Array.from({ length: 5 }, () => el('i')))), more, box);
 }
 
 function lobby() {
@@ -575,6 +613,7 @@ function lobby() {
       el('button.qrbtn', { type: 'button', title: t('copyLink'), ariaLabel: t('copyLink'), onclick: copyLink }, qr(), el('small.muted', {}, t('clickCopy'))),
       el('.coderow', {}, el('h1', {}, code), el('button.iconbtn', { type: 'button', title: t('copyCode'), ariaLabel: t('copyCode'), onclick: copyCode }, icon(COPY)))),
     el('ul.roster', {}, rows),
+    editionPicker(host),
     state.players.some(p => p.bot) && levelPicker(host),
     goalPicker(host),
     online >= MIN_PLAYERS && firstPicker(host),
@@ -595,12 +634,13 @@ function buildTable(g) {
   g.seats.forEach((s, i) => {
     const mine = i === mineAt, P = { id: s.id, i, mine, avatar: el('.avatar'), name: el('.name'), credits: el('span.credits'), shown: s.credits, tiles: new Map(), projects: new Map() };
     P.town = el('.town', { role: 'group' });
-    P.plans = el('.plans', { role: 'group' }, PROJECT_KEYS.map(k => {
-      const b = el('button.plan', { type: 'button', onclick: () => mine ? tapBuild(k) : look(k, i, P.root) }, art(k), mine && el('span.title', {}, cardName(k)), mine && link(k), mine && el('span.cost', {}, price(PROJECTS[k].cost)));
+    P.plan = k => {
+      const b = el('button.plan', { type: 'button', onclick: () => mine && !isMark(k) ? tapBuild(k) : look(k, i, P.root) }, art(k), mine && el('span.title', {}, cardName(k)), mine && link(k), mine && !isMark(k) && el('span.cost', {}, price(PROJECTS[k].cost)));
       b.about = { key: k, owner: i, by: () => P.root };
       P.projects.set(k, b);
       return b;
-    }));
+    };
+    P.plans = el('.plans' + (g.ed === 2 ? '.marks' : ''), { role: 'group' }, g.ed === 2 ? [] : PROJECT_KEYS.map(P.plan));
     const who = el(mine ? 'button.who2' : '.who2', mine ? { type: 'button', title: t('profile'), onclick: editProfile } : {}, P.avatar, P.name);
     // The whole box can be picked when the beacon asks who pays.
     P.root = el('.person' + (mine ? '.self' : ''), { onclick: () => P.root.classList.contains('pick') && act({ t: 'player', id: s.id }) }, el('.idline', {}, who, P.credits), P.plans, P.town, P.stats = el('.stats'));
@@ -614,14 +654,17 @@ function buildTable(g) {
   T.extra = el('.extra');
   T.tray = el('.tray', {}, el('.dicebox', {}, T.one, T.two), T.status, T.extra);
   T.info = el('.details', { ariaLive: 'polite' });
-  T.marketBox = el('.market', {}, KEYS.map(k => {
-    const c = marketCard(k);
+  T.card = k => {
+    let c = T.market.get(k);
+    if (c) return c;
+    c = marketCard(k);
     c.type = 'button';
     c.onclick = () => tapBuild(k);
     c.about = { key: k, owner: mineAt, by: () => c };
     T.market.set(k, c);
     return c;
-  }), T.tray);
+  };
+  T.marketBox = el('.market' + (g.ed === 2 ? '.offer' : ''), {}, g.ed === 2 ? [] : KEYS.map(T.card), T.tray);
   // Large screens have a fixed place for details. Small ones get a window by the card.
   T.place = () => { T.info.classList.toggle('window', !wide.matches); if (wide.matches) T.info.style.top = T.info.style.left = ''; drawInfo(); };
   const others = T.people.filter(P => !P.mine).sort((a, b) => a.order - b.order);
@@ -668,7 +711,8 @@ function tapBuild(key) {
 }
 function tapTile(key, P) {
   const T = table, g = state.game;
-  if (T.docking && CARDS[key].when !== 'hub') {
+  if (T.giving && P.mine) T.give = T.give === key ? null : key;
+  else if (T.docking && movable(g, key)) {
     if (P.mine) T.give = T.give === key ? null : key;
     else T.get = T.get?.key === key && T.get.id === P.id ? null : { id: P.id, key };
   }
@@ -682,10 +726,11 @@ function drawInfo() {
   if (!at) return T.info.replaceChildren();
   const { key, owner } = at, c = CARDS[key], seat = g.seats[owner], fact = (label, value) => el('div', {}, el('dt', {}, t(label)), el('dd', {}, value));
   T.info.replaceChildren(
-    el('.dhead.' + (c?.when ?? 'project'), {}, art(key), el('div', {}, el('b', {}, cardName(key)), c && el('span.on', {}, range(key))), link(key)),
+    el('.dhead.' + styleOf(key), {}, art(key), el('div', {}, el('b', {}, cardName(key)), (c || isMark(key)) && el('span.on', {}, range(key))), link(key)),
     el('p', {}, does(key, seat)),
     el('dl', {}, c ? [fact('works', t('when')[c.when]), fact('type', el('span.kindname', {}, LINKED.includes(c.kind) && kindIcon(c.kind), t('kinds')[c.kind])), fact('cost', price(c.cost)), fact('leftNow', String(g.supply[key])),
-      fact('owned', String(seat.cards[key] ?? 0)), c.per && fact('earnsNow', price(earns(seat, key)))].filter(Boolean)
+      fact('owned', String(seat.cards[key] ?? 0)), c.per && fact('earnsNow', price(earns(seat, key, g)))].filter(Boolean)
+      : isMark(key) ? [fact('costs', LANDMARKS[key].costs.join(' / ')), fact('type', t('kinds').mark), fact('builtBy', nameOf(g.seats.find(s => has(s, key))?.id) || t('unfinished'))]
       : [fact('cost', price(PROJECTS[key].cost)), fact('state', t(has(seat, key) ? 'finished' : 'unfinished'))]),
     T.sel === key ? el('b.again', {}, t('tapAgain')) : '');
   if (!floats) return;
@@ -699,11 +744,11 @@ function drawInfo() {
 // before each purchase. While a roll pays out, the numbers stay as they were when it was thrown.
 // The row that counts now is lit: a player's own roll on their turn, others' rolls on any other turn.
 function drawStats(T, g) {
-  const paying = ['choice', 'income', 'beacon', 'dock'].includes(g.phase), rolled = paying ? total(g) : 0;
+  const paying = ['choice', 'income', 'beacon', 'dock', 'give'].includes(g.phase), rolled = paying ? total(g) : 0;
   if (!T.rows || !(paying || g.phase === 'rolling')) T.rows = T.people.map(P => forecast(g, P.i));
   const sign = n => (n < 0 ? '\u2212' + -n : String(n));
   const cell = (r, low, high, can) => el('td' + (high < 0 || (low < 0 && high <= 0) ? '.loss' : high > 0 ? '.gain' : '') + (can ? '' : '.far') + (r.n === rolled ? '.now' : ''), {}, low === high ? sign(low) : el('span.span', {}, el('i', {}, sign(low)), el('i', {}, sign(high))));
-  T.view.classList.toggle('onedie', !g.seats.some(s => has(s, 'thruster'))); // nobody can roll 7 to 12 yet
+  T.view.classList.toggle('onedie', !g.seats.some(s => twoDice(g, s))); // nobody can roll 7 to 12 yet
   for (const P of T.people) {
     const rows = T.rows[P.i], own = g.phase !== 'over' && g.turn === P.i, others = g.phase !== 'over' && !own;
     const head = (label, paths) => el('th', { scope: 'row', title: label }, paths && icon(paths), el('span', {}, label));
@@ -738,7 +783,7 @@ function bump(P, by) {
 }
 // Plays what has just happened: credits crossing the table, a swap, or a new building.
 function play(T, g) {
-  const now = g.phase === 'income' && g.now, quick = still();
+  const now = (g.phase === 'income' || g.phase === 'bonus') && g.now, quick = still();
   if (now) {
     for (const [from, to, n] of now.moves) {
       if (!n) continue;
@@ -752,17 +797,18 @@ function play(T, g) {
       for (const [to, n] of got) { setCredits(T.people[to], state.game.seats[to].credits); if (n) bump(T.people[to], n); }
     });
     if (now.t === 'dock' && !quick) for (const [key, a, b] of [[now.give, now.to, now.from], [now.get, now.from, now.to]]) fly(marketCard(key, 'div'), middle(T.people[a].town), middle(T.people[b].town), { ms: 1000 });
+    if (now.t === 'give' && !quick) fly(marketCard(now.give, 'div'), middle(T.people[now.from].town), middle(T.people[now.to].town), { ms: 1000 });
     return true;
   }
   if (g.bought && (g.phase === 'built' || g.phase === 'over') && !quick) {
     const { by, key } = g.bought, P = T.people[by];
-    if (CARDS[key]) fly(marketCard(key, 'div'), middle(T.market.get(key)), middle(P.tiles.get(key) ?? P.town), { ms: 750, grow: .4 });
+    if (T.market.has(key)) fly(marketCard(key, 'div'), middle(T.market.get(key)), middle(P.tiles.get(key) ?? P.projects.get(key) ?? P.town), { ms: 750, grow: .4 });
     else P.projects.get(key).animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 600, easing: 'ease-out' });
   }
 }
 
 function drawTown(T, P, g) {
-  const s = g.seats[P.i], keys = KEYS.filter(k => s.cards[k]), lit = g.phase === 'income' && (g.now.t === 'dock' ? [g.now.give, g.now.get] : g.now.to === P.i ? g.now.cards : []);
+  const s = g.seats[P.i], keys = cardsOf(g).filter(k => s.cards[k]), lit = g.phase === 'income' && (g.now.t === 'dock' ? [g.now.give, g.now.get] : g.now.to === P.i ? g.now.cards : []);
   for (const [k, e] of P.tiles) if (!s.cards[k]) { e.remove(); P.tiles.delete(k); }
   keys.forEach((k, i) => {
     let e = P.tiles.get(k);
@@ -775,13 +821,15 @@ function drawTown(T, P, g) {
     e.ariaLabel = `${cardName(k)}, ${range(k)}, \u00d7${s.cards[k]}`;
     e.about = { key: k, owner: P.i, by: () => P.root };
     e.classList.toggle('lit', !!lit && lit.includes(k));
-    e.classList.toggle('pick', T.docking && CARDS[k].when !== 'hub');
-    e.classList.toggle('chosen', T.docking && (P.mine ? T.give === k : T.get?.id === P.id && T.get.key === k));
+    e.classList.toggle('pick', (T.docking && movable(g, k)) || (T.giving && P.mine));
+    e.classList.toggle('chosen', (T.docking || T.giving) && (P.mine ? T.give === k : T.get?.id === P.id && T.get.key === k));
   });
 }
 
 function drawDice(T, g, myTurn) {
-  const s = g.seats[g.turn], waiting = g.phase === 'roll', two = has(s, 'thruster');
+  const s = g.seats[g.turn], waiting = g.phase === 'roll', two = twoDice(g, s);
+  T.one.parentElement.hidden = waiting ? !myTurn : !g.dice; // others see the dice once they are thrown
+  if (!waiting && !g.dice) return; // the opening rounds have no roll
   const roll = g.phase === 'rolling', fresh = roll && T.rolled !== g.round;
   if (waiting) { // one die, or a choice of one or two
     T.one.replaceChildren(...(two ? ['1\u00d7'] : [newDie(5)]));
@@ -808,7 +856,6 @@ function drawDice(T, g, myTurn) {
       g.dice.forEach((n, i) => setDie(T.dice[i], n));
     }
   }
-  T.one.parentElement.hidden = waiting && !myTurn; // others see the dice once they are thrown
   const can = myTurn && (waiting || g.phase === 'choice');
   for (const b of [T.one, T.two]) { b.classList.toggle('pick', can); b.disabled = !can; }
   T.one.ariaLabel = waiting ? t('rollOne') : g.phase === 'choice' ? t('rollAgain') : roll ? t('rolling') : t('rolled', { n: total(g) });
@@ -822,18 +869,21 @@ function statusText(T, g, missing, myTurn) {
   if (missing.length) return [t('waiting', { names: missing.map(nameOf).join(t('sep')) })];
   const label = i => nameOf(g.seats[i].id);
   switch (g.phase) {
-    case 'roll': return [g.extra ? t('extra') : who, myTurn ? t(has(g.seats[g.turn], 'thruster') ? 'tapRoll2' : 'tapRoll') : g.extra ? name : ''];
+    case 'roll': return [g.extra === 'relay' ? t('oneMore', { card: cardName('relay') }) : g.extra ? t('extra') : who, myTurn ? t(twoDice(g, g.seats[g.turn]) ? 'tapRoll2' : 'tapRoll') : g.extra ? name : ''];
     case 'rolling': return [who, t('rolling')];
     case 'choice': return [t('rolled', { n }), t(myTurn ? 'choice' : 'theyChoose')];
     case 'beacon': return [who, t(myTurn ? 'beaconPick' : 'theyBeacon')];
     case 'dock': return [who, t(myTurn ? 'dockPick' : 'theyDock')];
+    case 'give': { const to = label((g.turn - 1 + g.seats.length) % g.seats.length); return [who, t(myTurn ? 'giveTap' : 'theyGive', { name: to })]; }
+    case 'bonus':
     case 'income': {
       const e = g.now, m = e.moves[0], sum = e.moves.reduce((a, x) => a + x[2], 0);
-      return [t('rolled', { n }), e.t === 'dock' ? t('swapped', { a: label(e.to), give: cardName(e.give), get: cardName(e.get) })
-        : e.t === 'bank' ? t('gotBank', { name: label(e.to), n: sum }) : e.t === 'party' ? t('gotParty', { name: label(e.to), n: sum })
+      const paid = { bank: 'gotBank', lab: 'gotBank', shelter: 'gotBank', aid: 'gotAid', party: 'gotParty', party2: 'gotParty', vault: 'gotParty', shrine: 'gotParty' }[e.t];
+      return [e.by ? cardName(e.by) : t('rolled', { n }), e.t === 'commons' ? t('shared') : e.t === 'give' ? t('gave', { a: label(e.from), b: label(e.to), card: cardName(e.give) }) : e.t === 'dock' ? t('swapped', { a: label(e.to), give: cardName(e.give), get: cardName(e.get) })
+        : paid ? t(paid, { name: label(e.to), n: sum })
         : t(m[2] ? 'gotFrom' : 'gotNothing', { to: label(m[1]), from: label(m[0]), n: m[2] })];
     }
-    case 'build': return [t('rolled', { n }), g.broke ? t('broke') : t(myTurn ? 'build' : 'theyBuild')];
+    case 'build': return [g.setup ? t('opening', { n: OPENING - Math.ceil(g.setup / g.seats.length) + 1 }) : t('rolled', { n }), g.broke ? t('broke') : t(myTurn ? 'build' : 'theyBuild')];
     case 'built': return [t('built', { name, card: cardName(g.bought.key) })];
     default: return [];
   }
@@ -872,6 +922,7 @@ function drawTable() {
   }
   T.ready = myTurn && g.phase === 'build' && !g.broke;
   T.docking = myTurn && g.phase === 'dock';
+  T.giving = myTurn && g.phase === 'give';
   T.debug.replaceChildren(debugTools() ?? '');
 
   T.people.forEach(P => {
@@ -883,7 +934,12 @@ function drawTable() {
     P.root.classList.toggle('turn', !over && g.turn === P.i);
     P.root.classList.toggle('away', gone);
     P.root.classList.toggle('pick', myTurn && g.phase === 'beacon' && !P.mine && s.credits > 0);
-    for (const [k, b] of P.projects) {
+    if (g.ed === 2) { // landmarks appear as they are built, with a place for each one still needed to win
+      for (const k of s.projects) if (!P.projects.has(k)) P.plan(k);
+      const open = g.goal ? 0 : Math.max(0, LANDMARKS_TO_WIN - s.projects.length);
+      if (P.plans.childElementCount !== s.projects.length + open || moved) P.plans.replaceChildren(...s.projects.map(k => P.projects.get(k)), ...Array.from({ length: open }, () => el('span.plan.open', { ariaHidden: 'true' })));
+      for (const [k, b] of P.projects) { b.classList.add('done'); b.classList.toggle('lit', g.now?.by === k); b.ariaLabel = cardName(k); }
+    } else for (const [k, b] of P.projects) {
       b.classList.toggle('done', has(s, k));
       const can = P.mine && T.ready && canBuild(g, k);
       b.classList.toggle('pick', can);
@@ -893,15 +949,25 @@ function drawTable() {
     }
     drawTown(T, P, g);
   });
+  if (g.ed === 2) { // five places a row, which keep their card until it is replaced
+    const cards = Object.entries(g.rows).flatMap(([row, keys]) => keys.map((k, i) => { const c = T.card(k); c.dataset.slot = row + i; return c; }));
+    const now = [...T.marketBox.children].slice(0, -1);
+    if (cards.length !== now.length || cards.some((c, i) => c !== now[i])) {
+      T.marketBox.replaceChildren(...cards, T.tray);
+      if (!first && !still()) for (const c of cards) if (!now.includes(c)) c.animate([{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'ease-out' });
+    }
+  }
+  const mySeat = g.seats.find(s => s.id === state.you);
   for (const [k, c] of T.market) {
+    const cost = costOf(g, k, mySeat);
     const can = T.ready && canBuild(g, k), chosen = can && T.sel === k;
     c.classList.toggle('pick', can);
     c.classList.toggle('chosen', chosen);
     c.classList.toggle('out', !g.supply[k]);
-    c.classList.toggle('hot', !!g.dice && g.phase !== 'rolling' && CARDS[k].on.includes(total(g)));
-    c.left.textContent = '\u00d7' + g.supply[k];
-    c.cost.replaceChildren(chosen ? t('confirm') : price(CARDS[k].cost));
-    c.ariaLabel = `${cardName(k)}, ${range(k)}, ${t('credits', { n: CARDS[k].cost })}, ${t('left', { n: g.supply[k] })}`;
+    c.classList.toggle('hot', !!g.dice && g.phase !== 'rolling' && !!CARDS[k]?.on.includes(total(g)));
+    c.left.textContent = isMark(k) ? '' : '\u00d7' + g.supply[k];
+    c.cost.replaceChildren(chosen ? t('confirm') : price(cost));
+    c.ariaLabel = `${cardName(k)}, ${range(k)}, ${t('credits', { n: cost })}, ${t('left', { n: g.supply[k] })}`;
   }
   drawDice(T, g, myTurn);
   if (moved || first) drawStats(T, g);
@@ -910,13 +976,14 @@ function drawTable() {
   drawInfo();
 
   const [head, small] = statusText(T, g, missing, myTurn);
-  T.status.classList.toggle('big', !missing.length && ['choice', 'income', 'build'].includes(g.phase)); // the roll itself
+  T.status.classList.toggle('big', !missing.length && ['choice', 'income', 'build'].includes(g.phase) && !!g.dice && !g.now?.by); // the roll itself
   T.status.replaceChildren(el('b', {}, head ?? ''), small ? el('small', {}, small) : '');
   const button = (label, onclick, cls = '') => el('button.btn' + cls, { type: 'button', onclick }, label);
   T.extra.replaceChildren(...(over ? [button(t('result'), () => { T.hide = false; T.result.hidden = false; })]
     : !myTurn ? []
     : g.phase === 'choice' ? [button(t('keep', { n: total(g) }), () => act({ t: 'keep' }))]
     : T.ready ? [button(t('done'), () => act({ t: 'skip' }), '.pass')]
+    : T.giving ? [T.give && button(t('giveIt'), () => act({ t: 'give', give: T.give }), '.primary')].filter(Boolean)
     : T.docking ? [T.give && T.get && button(t('swap'), () => act({ t: 'swap', id: T.get.id, give: T.give, get: T.get.key }), '.primary'), button(t('noSwap'), () => act({ t: 'swap' }))].filter(Boolean)
     : []));
   askHost(T, missing);
@@ -930,10 +997,10 @@ function drawResult(T, g, over) {
   if (!over) return;
   const host = state.you === state.host, enough = state.players.filter(p => p.online).length >= MIN_PLAYERS, w = g.seats[g.winner];
   const person = s => el('.wperson', {}, face(s.id), el('span.pname', {}, nameOf(s.id)));
-  const plans = s => el('.plans', {}, PROJECT_KEYS.map(k => el('.plan' + (has(s, k) ? '.done' : ''), { title: cardName(k) }, art(k))));
+  const plans = s => el('.plans' + (g.ed === 2 ? '.marks' : ''), {}, (g.ed === 2 ? s.projects : PROJECT_KEYS).map(k => el('.plan' + (has(s, k) ? '.done' : ''), { title: cardName(k) }, art(k))));
   T.result = el('.veil' + (seen ? '.seen' : ''), { hidden: !!T.hide }, el('.result', { role: 'dialog', ariaLabel: t('result') },
     el('.won', {}, person(w), g.goal ? el('.wongoal', {}, price(w.credits)) : plans(w)),
-    el('div', {}, el('h2', {}, w.id === state.you ? t('youWin') : t('wins', { name: nameOf(w.id) })), el('p.muted', {}, g.goal ? t('winCredits', { n: g.goal }) : t('winText'))),
+    el('div', {}, el('h2', {}, w.id === state.you ? t('youWin') : t('wins', { name: nameOf(w.id) })), el('p.muted', {}, g.goal ? t('winCredits', { n: g.goal }) : t(g.ed !== 2 ? 'winText' : has(w, 'rocket') ? 'winRocket' : 'winMarks'))),
     el('.losers', {}, g.seats.filter(s => s !== w).map(s => el('.loser', {}, person(s), plans(s), el('span.credits', {}, price(s.credits))))),
     host ? el('.row', {}, el('button.btn.primary', { disabled: !enough, onclick: () => net.send({ t: 'start' }) }, t('again')), el('button.btn', { onclick: () => net.send({ t: 'lobby' }) }, t('backToRoom')))
       : el('p.muted', {}, t('waitAgain')),
@@ -943,7 +1010,7 @@ function drawResult(T, g, over) {
 
 function render() {
   if (state.game?.seats.some(s => s.id === state.you)) drawTable();
-  else lobby();
+  else if (!dragging) lobby();
 }
 
 // Reloading mid-game drops you straight back into your seat.

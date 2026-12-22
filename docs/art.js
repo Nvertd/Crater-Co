@@ -22,8 +22,38 @@ const ART = {
   neon: f('M6 38a18 18 0 0 1 36 0z') + l('M6 38a18 18 0 0 1 36 0zM15 38a18 22 0 0 1 9-18 18 22 0 0 1 9 18M3 43h42') + l('M24 13V7M11 17l-3-4M37 17l3-4'),
   echo: f('M4 41V16l9-5 4 12 3 18zM44 41V16l-9-5-4 12-3 18z') + l('M4 16l9-5 4 12 3 18H4M44 16l-9-5-4 12-3 18h16') + l('M22 15a4 4 0 0 1 4 0M20 9.500a9 9 0 0 1 8 0'),
   gravity: f('M24 11a13 13 0 1 1 0 26 13 13 0 0 1 0-26z') + l('M24 11a13 13 0 1 1-.01 0M24 24l6-7') + l('M24 24v.01M42 24a18 18 0 0 1-31 12.500M6 24a18 18 0 0 1 31-12.500M37 6v6h-6M11 42v-6h6'),
+  // Second edition. Buildings that both editions have share a drawing.
+  noodle: f('M8 24h32c0 9-6 16-12 16h-8C14 40 8 33 8 24z') + l('M8 24h32c0 9-6 16-12 16h-8C14 40 8 33 8 24zM17 44h14') + l('M14 24c0-5 5-5 5-10M22 24c0-5 5-5 5-10M34 24L42 7M29 24l8-19'),
+  vine: f('M18 20a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM30 20a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM24 30a5 5 0 1 1 0 10 5 5 0 0 1 0-10z') + l('M18 20a5 5 0 1 1-.01 0M30 20a5 5 0 1 1-.01 0M24 30a5 5 0 1 1-.01 0') + l('M18 20c0-6 6-5 6-12M30 20c0-6-6-5-6-12M24 12c4-6 10-6 14-3-3 5-9 6-14 3'),
+  bloom: f('M7 41a17 17 0 0 1 34 0z') + ground + l('M7 41a17 17 0 0 1 34 0') + l('M24 41V20M24 34l-6-4M24 36l6-4') + l('M24 10a4 4 0 1 1-.01 0M24 10V5M20 14h-5M28 14h5M21 11l-3-3M27 11l3-3'),
+  florist: f('M12 22h24l-7 20H19z') + l('M12 22h24l-7 20H19zM16 32h16') + l('M17 22v-6M31 22v-6M24 22V12') + l('M17 9a3.5 3.5 0 1 1-.01 0M31 9a3.5 3.5 0 1 1-.01 0M24 5a3.5 3.5 0 1 1-.01 0'),
+  algae: f('M5 34c0-5 9-8 19-8s19 3 19 8-9 8-19 8-19-3-19-8z') + l('M5 34c0-5 9-8 19-8s19 3 19 8-9 8-19 8-19-3-19-8z') + l('M16 33c-4-6 4-9 0-16M24 32c-4-7 4-11 0-21M32 33c-4-6 4-9 0-16') + l('M12 12v.01M36 10v.01M20 6v.01'),
+  grill: f('M8 20h32c0 9-7 14-16 14S8 29 8 20z') + l('M8 20h32c0 9-7 14-16 14S8 29 8 20zM5 20h38') + l('M17 33l-4 10M31 33l4 10M24 34v6') + l('M16 14c-3-3 3-4 0-8M24 14c-3-3 3-4 0-8M32 14c-3-3 3-4 0-8'),
+  vault: f('M8 9h32v29H8z') + l('M8 9h32v29H8zM12 38v4M36 38v4') + l('M24 16a7.5 7.5 0 1 1-.01 0M24 20v7M20.500 23.500h7') + l('M35 18v4M35 26v4'),
+  juice: f('M14 24h20l-2 18H16z') + l('M12 14h24l-4 28H16zM14 24h20M26 14l3-9 6-1') + l('M21 31v.01M27 34v.01M24 37v.01'),
+  pantry: f('M6 41V20l18-11 18 11v21z') + ground + l('M6 41V20l18-11 18 11v21') + l('M14 28h20v13M14 41V28M14 34h20M24 28v13'),
+  bank: f('M6 18L24 7l18 11z') + ground + l('M6 18L24 7l18 11zM11 23v13M20 23v13M28 23v13M37 23v13M7 36h34') + l('M24 14v.01'),
+  market: f('M6 20l5-11h26l5 11z') + ground + l('M6 20l5-11h26l5 11zM10 20v21M38 20v21M10 31h28') + l('M18 9l-2 11M30 9l2 11M17 31c0-5 4-6 7-3 3-3 7-2 7 3'),
+  mall: f('M6 41V24h36v17zM14 24a10 10 0 0 1 20 0z') + ground + l('M6 41V24h36v17M14 24a10 10 0 0 1 20 0M20 41V31h8v10M24 14V8') + l('M12 31v4M36 31v4'),
+  smelter: f('M10 26h28l-4 15H14z') + ground + l('M10 26h28l-4 15H14zM7 20h34v6H7z') + l('M24 20c-7-6 2-7 0-15 8 5 6 10 3 15M14 14v.01M35 12v.01'),
+  brewery: f('M8 16h13v25H8zM27 16h13v25H27z') + ground + l('M8 41V16a6.5 6.5 0 0 1 13 0v25M27 41V16a6.5 6.5 0 0 1 13 0v25M21 30h6') + l('M13 36v.01M16 31v.01M13 26v.01M32 36v.01M35 31v.01M32 26v.01'),
+  scope: f('M9 41a15 15 0 0 1 30 0z') + ground + l('M9 41a15 15 0 0 1 30 0M20 27L31 8l6 4-9 15') + l('M9 14l2 2M12 7v.01M17 14v.01M42 22v.01'),
+  lab: f('M14 30h20l5 11H9z') + l('M19 6h10M20 6v14L9 41h30L28 20V6M14 30h20') + l('M20 35v.01M27 37v.01M25 25v.01'),
+  movers: f('M5 15h23v20H5z') + l('M5 15h23v20H5zM28 22h9l6 7v6H28z') + l('M13 32.500a4 4 0 1 1-.01 0M35 32.500a4 4 0 1 1-.01 0M12 25h9l-3-3M21 25l-3 3'),
+  port: f('M5 35h38v7H5z') + l('M5 35h38v7H5z') + l('M10 28l28-9c4-1 5 2 2 4l-12 5M10 28l-3-7M20 25l-8-13 4-1 13 11') + l('M14 38.500v.01M24 38.500v.01M34 38.500v.01'),
+  canyon: f('M4 41V16l9-5 4 12 3 18zM44 41V16l-9-5-4 12-3 18z') + l('M4 16l9-5 4 12 3 18H4M44 16l-9-5-4 12-3 18h16') + l('M22 15a4 4 0 0 1 4 0M20 9.500a9 9 0 0 1 8 0'),
+  shelter: f('M6 41a18 18 0 0 1 36 0z') + ground + l('M6 41a18 18 0 0 1 36 0M18 41V32h12v9') + l('M24 17c-3-4-7-1-4 2l4 4 4-4c3-3-1-6-4-2zM24 23V23'),
+  shrine: f('M10 18h28v5H10z') + ground + l('M7 12c10 3 24 3 34 0M10 18h28M15 14v27M33 14v27M24 14v4') + l('M21 29h6v6h-6zM24 32v.01'),
+  bistro: f('M9 33a15 15 0 0 1 30 0z') + l('M9 33a15 15 0 0 1 30 0zM5 33h38M8 39h32M24 18v-3') + l('M24 11a2 2 0 1 1-.01 0M16 29a8 8 0 0 1 5-6'),
+  press: f('M7 10h27v31H7z') + l('M7 10h27v31H7zM34 18h7v19a4 4 0 0 1-7 0') + l('M13 17h15M13 24h6v6h-6zM24 24h4M24 30h4M13 36h15'),
+  studio: f('M12 12c0 11 8 19 19 19z') + ground + l('M12 12c0 11 8 19 19 19zM22 22l8-9M20 29l-6 12M22 30l8 11') + l('M31 11v.01M35 17a8 8 0 0 0-8-8M41 17A14 14 0 0 0 27 3'),
+  relic: f('M12 22h24v15H12z') + l('M12 37V13h24v24M8 37h32v5H8zM12 13l12-7 12 7') + l('M24 19l5 5-5 8-5-8zM19 24h10'),
+  archive: f('M7 41V22h34v19z') + ground + l('M7 41V22h34v19M5 22L24 9l19 13z') + l('M15 28v8M21 28v8M27 28v8M33 28v8M24 17v.01'),
+  commons: f('M9 24a15 15 0 1 1 30 0 15 15 0 0 1-30 0z') + l('M24 9v30M12 15h24M12 15L6 28h12zM36 15l-6 13h12zM16 39h16') + l('M6 28a6 6 0 0 0 12 0M30 28a6 6 0 0 0 12 0'),
+  relay: f('M18 41l6-24 6 24z') + ground + l('M18 41l6-24 6 24M20.500 31h7') + l('M36 20a13 13 0 1 0-4 5M36 12v8h-8'),
+  rocket: f('M24 4c7 6 9 13 9 20v8H15v-8c0-7 2-14 9-20z') + l('M24 4c7 6 9 13 9 20v8H15v-8c0-7 2-14 9-20zM15 24l-7 9v5l7-4M33 24l7 9v5l-7-4') + l('M24 15a4 4 0 1 1-.01 0M20 37v4M24 37v7M28 37v4'),
 };
-export const artSvg = key => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ART[key]}</svg>`;
+export const artSvg = key => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${(ART[key] ?? ART[key.replace(/2$/, '')]).replaceAll('.500', '.5')}</svg>`;
 // The currency: a crescent moon.
 export const CREDIT = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M20.5 14.500A9 9 0 1 1 9.5 3.500a7.2 7.2 0 0 0 11 11z"/></svg>';
 
@@ -33,6 +63,8 @@ const KIND = {
   bot: '<path d="M11 3h2v4h5a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h5z"/><path class="cut" d="M9 12v1.500M15 12v1.500M9.500 17h5"/>',
   dig: '<path d="M8 3h8l5 7-9 11L3 10z"/><path class="cut" d="M3.500 10h17M9 10l3 10 3-10"/>',
   shop: '<path d="M4 8h16l-1 11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path class="line" d="M8.500 11V7a3.500 3.500 0 0 1 7 0v4"/>',
+  fruit: '<path d="M12 7c2-1 8-2 8 5 0 5-4 9-6 9-1 0-1-.5-2-.5s-1 .5-2 .5c-2 0-6-4-6-9 0-7 6-6 8-5z"/><path class="line" d="M12 7c0-2 1-4 3-5"/>',
+  flower: '<path d="M12 2a4 4 0 0 1 4 4 4 4 0 0 1 4.500 6A4 4 0 0 1 16 18a4 4 0 0 1-8 0 4 4 0 0 1-4.500-6A4 4 0 0 1 8 6a4 4 0 0 1 4-4z"/><path class="cut" d="M12 10a2 2 0 1 1-.01 0"/>',
   lounge: '<path d="M6 11V7a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4a2.500 2.500 0 0 1 3 2.500V18H3v-4.500A2.500 2.500 0 0 1 6 11zM5 18h3v3H5zM16 18h3v3h-3z"/><path class="cut" d="M7.500 14h9"/>',
 };
 export const kindSvg = kind => `<svg viewBox="0 0 24 24">${KIND[kind].replaceAll('500', '5')}</svg>`;

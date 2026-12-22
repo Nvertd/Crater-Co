@@ -1,10 +1,11 @@
 // The bot's judgement: how likely each player is to win from here.
 // A small neural network, trained by tools/train-bot.js on games it played against itself.
 // It sees only what every player sees.
-import { CARDS, KEYS, PROJECTS, PROJECT_KEYS } from '../docs/game.js';
+import { CARDS, KEYS, KEYS2, LANDMARKS, LANDMARK_KEYS, PROJECTS, PROJECT_KEYS, costOf, count, has } from '../docs/game.js';
 
 const K = KEYS.length, SEATS = 4;
-export const INPUTS = 63, HIDDEN = 48, SIZE = (INPUTS + 1) * HIDDEN + HIDDEN;
+export const INPUTS = 63, INPUTS2 = 84, HIDDEN = 48;
+export const sizeFor = inputs => (inputs + 2) * HIDDEN;
 const C = KEYS.map(k => CARDS[k]);
 const chance = d => n => (d === 1 ? (n <= 6 ? 1 / 6 : 0) : n < 2 ? 0 : (6 - Math.abs(7 - n)) / 36);
 const ODDS = [1, 2].map(d => C.map(c => c.on.reduce((a, n) => a + chance(d)(n), 0)));
@@ -13,10 +14,11 @@ const at = k => KEYS.indexOf(k);
 const PARTY = at('party'), BEACON = at('beacon'), DOCK = at('dock');
 
 const owned = new Float64Array(SEATS * K), done = new Uint8Array(SEATS * 4), own = new Float64Array(SEATS * 2), dice = new Uint8Array(SEATS);
-const X = new Float32Array(SEATS * INPUTS), S = new Float64Array(SEATS * 6), H = new Float64Array(HIDDEN);
+const X = new Float32Array(SEATS * INPUTS2), S = new Float64Array(SEATS * 6), H = new Float64Array(HIDDEN);
 
 // Fills X with one row per seat. mover: whose turn is about to start.
 export function encode(g, mover, X_ = X) {
+  if (g.ed === 2) return encode2(g, mover, X_);
   const n = g.seats.length, goal = g.goal;
   for (let i = 0; i < n; i++) {
     const s = g.seats[i];
@@ -89,8 +91,59 @@ export function encode(g, mover, X_ = X) {
   return n;
 }
 
+// The same for the second edition, where two dice are always allowed and landmarks are shared.
+const C2 = KEYS2.map(k => CARDS[k]), ODDS2 = [1, 2].map(d => C2.map(c => c.on.reduce((a, n) => a + chance(d)(n), 0)));
+const SHARED = LANDMARK_KEYS.filter(k => LANDMARKS[k].all), BOOST = C2.map(c => SHARED.find(k => LANDMARKS[k].boosts === c.kind));
+function encode2(g, mover, X_) {
+  const n = g.seats.length, goal = g.goal, K2 = KEYS2.length, all = SHARED.map(k => (g.seats.some(s => has(s, k)) ? 1 : 0)), on = k => all[SHARED.indexOf(k)];
+  const have = g.seats.map(s => KEYS2.map(k => s.cards[k] ?? 0)), boost = BOOST.map(k => (k ? on(k) : 0));
+  const pays = g.seats.map((s, i) => C2.map((c, k) => (have[i][k] ? have[i][k] * ((c.per ? c.pay * count(s, c.per) : c.pay) + boost[k]) : 0)));
+  const mine = g.seats.map((s, i) => [0, 1].map(d => {
+    let e = 0;
+    for (let k = 0; k < K2; k++) if (have[i][k]) e += ODDS2[d][k] * (C2[k].when === 'hub' ? have[i][k] * (C2[k].pay ? 2.4 * (n - 1) : 1.5) : C2[k].when === 'guest' ? 0 : pays[i][k]);
+    if (d) e += on('lab') * 8 / 36 + on('shrine') * (n - 1) * 1.7 / 6;
+    return e + on('port') * .8;
+  }));
+  const use = mine.map(([a, b]) => (b > a ? 1 : 0));
+  const sums = g.seats.map((s, i) => {
+    let others = 0, loss = 0;
+    for (let j = 0; j < n; j++) if (j !== i) for (let k = 0; k < K2; k++) {
+      const w = C2[k].when;
+      if (w === 'own' || w === 'hub') continue;
+      if (have[i][k]) others += ODDS2[use[j]][k] * pays[i][k];
+      if (w === 'guest' && have[j][k]) loss += ODDS2[use[i]][k] * pays[j][k];
+    }
+    const owned = s.projects.length, off = has(s, 'bank') ? 2 : 0, c = s.credits, rocket = goal ? 99 : costOf(g, 'rocket', s);
+    let left = 0;
+    for (let i = owned; i < 3; i++) left += [11, 15, 22][i] - off;
+    if (goal) left = goal;
+    const round = Math.max(.3, Math.max(...mine[i]) + others - loss), need = Math.max(0, left - c);
+    return { others, loss, round, need, wait: need / (round + 1), c, owned, next: [11, 15, 22][Math.min(owned, 2)] - off, rocket: Math.max(0, rocket - c) / 40 };
+  });
+  for (let i = 0; i < n; i++) {
+    let o = i * INPUTS2;
+    const put = v => { X_[o++] = v; }, s = sums[i], pos = (i - mover + n) % n;
+    put(s.c / 20); put(Math.min(s.c, 5) / 5); put(Math.min(s.c, s.next) / s.next); put(goal ? s.c / goal : Math.min(s.c, 45) / 45);
+    for (let k = 0; k < K2; k++) put(have[i][k] / 3);
+    put(s.owned === 1 ? 1 : 0); put(s.owned === 2 ? 1 : 0); put(s.owned > 2 ? 1 : 0); put(has(g.seats[i], 'bank') ? 1 : 0);
+    for (const a of all) put(a);
+    put(pos === 0 ? 1 : 0); put(pos === 1 ? 1 : 0); put(pos === n - 1 ? 1 : 0); put(n === 2 ? 1 : 0); put(n === 3 ? 1 : 0);
+    put(mine[i][0] / 5); put(mine[i][1] / 8); put(s.others / 5); put(s.loss / 3); put(s.round / 10); put(s.need / 50); put(Math.min(s.wait, 30) / 10); put(1 / (1 + s.wait));
+    put(goal ? Math.log(goal / 50) : 0); put(s.rocket); put(g.supply.rocket ? 1 : 0); put(g.setup / (3 * n));
+    const rest = sums.filter((_, j) => j !== i);
+    put(rest.reduce((a, r) => a + r.c, 0) / 40); put(Math.max(...rest.map(r => r.c)) / 20); put(Math.max(...rest.map(r => r.round)) / 10);
+    const soon = Math.min(...rest.map(r => r.wait));
+    put(Math.min(soon, 30) / 10); put(1 / (1 + soon)); put(Math.max(...rest.map(r => r.owned)) / 2); put(rest.reduce((a, r) => a + r.owned, 0) / (n - 1));
+    for (let k = 0; k < K2; k++) { let m = 0; for (let j = 0; j < n; j++) if (j !== i) m += have[j][k]; put(m / 4); }
+    put(s.owned > 1 && s.c >= s.next ? 1 : 0); // about to win
+    if (i === 0 && o !== INPUTS2) throw Error('inputs ' + o);
+  }
+  return n;
+}
+
 // Each seat's chance to win, adding up to 1. hidden, when given, receives every seat's hidden layer.
 export function judge(W, n, out, X_ = X, hidden) {
+  const INPUTS = W.length / HIDDEN - 2;
   let top = -1e9;
   for (let i = 0; i < n; i++) {
     let sum = 0, w = 0;
