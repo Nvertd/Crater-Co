@@ -139,9 +139,6 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 .corner.left { right: auto; left: 16px; }
 .corner.low { top: auto; bottom: 8px; }
 .home:has(.low) { position: relative; padding-block: 56px; } /* keeps the page clear of the corner buttons */
-.homesteps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font-weight: 600; }
-.homesteps li { display: flex; align-items: center; gap: 12px; }
-.homesteps .icon { flex: none; color: var(--focus); }
 .timeline { list-style: none; margin: 0; padding: 0; max-height: min(420px, 100dvh - 220px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .timeline li { position: relative; display: grid; grid-template-columns: 100px minmax(0, 1fr); column-gap: 34px; align-items: center; min-height: 52px; padding: 6px 8px 6px 0; line-height: 1.3; }
 .timeline time { text-align: right; font-size: .8125rem; color: var(--muted); white-space: nowrap; }
@@ -531,3 +528,28 @@ dialog dt { font-weight: 800; }
 /* Chinese names stay on one line, clear of the type icons. */
 :root:lang(zh-Hant) .dhead b { font-size: 1rem; white-space: nowrap; }
 @media (max-width: 860px) { :root:lang(zh-Hant) .card .title { font-size: .625rem; } }
+/* ---- iPhones: a tall page behind the table keeps the address bar shrunk (addressbar.js) ---- */
+.barstop { display: none; position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; scroll-snap-stop: always; }
+.barroom { overscroll-behavior: none; scroll-snap-type: y mandatory; scrollbar-width: none; }
+.barroom .barstop { display: block; }
+.barroom body { height: calc(100vh + 1600px); }
+.barroom .game { position: fixed; inset: 0 0 auto; height: 100dvh; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
+/* Safari takes taps near the bottom for itself while its bar is shrunk, and brings the bar back.
+   Its 44px is not the whole story: buttons 60 to 96px up still did that on an iPhone (iOS 27).
+   Not in Safari's Compact layout, where addressbar.js leaves this out. */
+.barstrip { --strip: 96px; }
+.barstrip .game { padding-bottom: var(--strip); }
+.barstrip dialog { max-height: calc(100dvh - 2 * var(--strip)); }
+.barstrip .veil { padding-bottom: var(--strip); }
+/* Asks for the swipe that shrinks the bar. */
+.swipetip { position: fixed; inset: 0; z-index: 12; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--bg) 55%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: fade .3s; transition: opacity .15s; user-select: none; -webkit-user-select: none; }
+.swipetip.gone { opacity: 0; }
+.swipebox { position: relative; display: grid; justify-items: center; gap: 4px; width: min(280px, 100%); padding: 24px 24px 28px; border-radius: 18px; background: var(--surface); text-align: center; box-shadow: 0 18px 60px #0009; animation: rise .35s var(--ease); }
+.swipehand svg { display: block; width: 168px; height: 210px; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.swipehand .trail, .swipehand .tipend { stroke: var(--focus); stroke-width: 5; }
+.swipehand .trail { stroke-dasharray: 1; animation: trail 1.3s var(--ease) infinite; }
+.swipehand .tipend { animation: tipend 1.3s var(--ease) infinite; }
+.swipehand .hand { fill: var(--surface); stroke: var(--ink); stroke-width: 4; animation: swipe 1.3s var(--ease) infinite; }
+@keyframes swipe { 0% { transform: translateY(10px); opacity: 0; } 15% { transform: translateY(10px); opacity: 1; } 65%, 80% { transform: translateY(-30px); opacity: 1; } 100% { transform: translateY(-30px); opacity: 0; } }
+@keyframes trail { 0%, 15% { stroke-dashoffset: 1; opacity: 1; } 65%, 80% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes tipend { 0%, 45% { opacity: 0; } 65%, 80% { opacity: 1; } 100% { opacity: 0; } }

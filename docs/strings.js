@@ -3,8 +3,9 @@
 export const STRINGS = {
   en: {
     // Newest first, one short line each. Group small changes and leave out what players would not notice.
-    fullScreen: 'Full screen', exitFull: 'Exit full screen', err_full: 'This browser did not allow full screen', homeScreen: 'Add the game to your Home Screen to play without the browser\u2019s bars.', homeSteps: ['Tap your browser\u2019s Share button. It may be behind \u22ef.', 'Choose \u201cAdd to Home Screen\u201d.'], homeLater: 'Do this between games. The Home Screen version starts fresh, without your name or seat.',
+    fullScreen: 'Full screen', exitFull: 'Exit full screen', swipeUp: 'Swipe up', swipeWhy: 'Hides the address bar', err_full: 'This browser did not allow full screen',
     changeLog: 'Change log', changes: [
+      ['2026-12-23', 'Address bar stays hidden on iPhones'],
       ['2026-12-23', 'Full screen button'],
       ['2026-12-22', 'Second edition with a changing market'],
       ['2026-12-22', 'Bots with five levels and custom traits'],
@@ -99,8 +100,9 @@ export const STRINGS = {
     ],
   },
   'zh-Hant': {
-    fullScreen: '全螢幕', exitFull: '離開全螢幕', err_full: '這個瀏覽器不允許全螢幕', homeScreen: '把遊戲加入主畫面，就能不顯示瀏覽器的工具列。', homeSteps: ['點瀏覽器的分享按鈕，可能在 \u22ef 裡。', '選擇「加入主畫面」。'], homeLater: '請在兩場遊戲之間再加入。從主畫面開啟時會重新開始，不會保留你的名字和座位。',
+    fullScreen: '全螢幕', exitFull: '離開全螢幕', swipeUp: '向上滑', swipeWhy: '隱藏網址列', err_full: '這個瀏覽器不允許全螢幕',
     changeLog: '更新紀錄', changes: [
+      ['2026-12-23', 'iPhone 上會隱藏網址列'],
       ['2026-12-23', '全螢幕按鈕'],
       ['2026-12-22', '第二版：不斷變動的市場'],
       ['2026-12-22', '電腦玩家：五級難度，可逐項調整'],

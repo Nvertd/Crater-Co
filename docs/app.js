@@ -6,6 +6,7 @@ import { TRAITS, TRAIT_MAX, preset, levelOf } from './traits.js';
 import { artSvg, kindSvg, CREDIT } from './art.js';
 import { GAMES_URL, REPORT_REPO, LOG_BRANCH } from './config.js';
 import { cleanName, NAME_MAX, ROLL_MS } from './room.js';
+import { keepBarShrunk, barShowing } from './addressbar.js';
 import qrcode from './vendor/qrcode.js';
 
 const BUILD = document.querySelector('meta[name=build]')?.content || 'unknown'; // changes with every update
@@ -55,9 +56,10 @@ const icon = path => {
 const BOOK = '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.300c-.7.4-1 .9-1 1.700M12 17v.01"/>';
 const COPY = '<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/>';
 const SIGNAL = '<path d="M2.5 9a14 14 0 0 1 19 0M6 12.8a9 9 0 0 1 12 0M9.3 16.4a4.2 4.2 0 0 1 5.4 0M12 20v.01"/>';
+// A hand that swipes up, leaving a trail.
+const SWIPE = '<svg viewBox="0 0 96 120"><path class="trail" pathLength="1" d="M42 92V22"/><path class="tipend" d="M30 32 42 20l12 12"/><g class="hand"><path d="M36 78V50a6 6 0 0 1 12 0v18l17 4.5a8 8 0 0 1 5.8 9.3L67.5 97a10 10 0 0 1-9.8 8H45a12 12 0 0 1-9.6-4.8L24.5 86a5.5 5.5 0 0 1 8.2-7.3z"/></g></svg>';
 const HISTORY = '<path d="M3.5 12a8.5 8.5 0 1 0 2.8-6.3L3.5 8.2M3.5 3.5v4.7h4.7M12 7.5V12l3 2"/>';
 const ROBOT = '<path d="M12 8V4.5M9.5 13v1M14.5 13v1M2.5 12v3M21.5 12v3"/><rect x="5.5" y="8" width="13" height="11" rx="2.5"/>';
-const SHARE = '<path d="M12 15V3.5M8 7l4-3.5 4 3.5M8 11H5.5v9.5h13V11H16"/>', ADD = '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>';
 const CROSS = '<path d="M6 6l12 12M18 6L6 18"/>';
 const PEOPLE = '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/>';
 const CHEVRON = '<path d="M6 9.5l6 6 6-6"/>';
@@ -116,31 +118,25 @@ function marketCard(key, tag = 'button') {
 }
 
 const GLOBE = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5.5 5.5 5.5 12.5 0 18M12 3c-5.5 5.5-5.5 12.5 0 18"/>';
-// Full screen hides the browser's bars. Where a page can't do that (iPhones), a tip leads to
-// the Home Screen instead, and the game opened from there has no bars to hide.
+// Full screen hides the browser's bars. iPhones can't do that; there, swipeTip helps instead. Opened
+// from the Home Screen there are no bars, so no button either.
 const root = document.documentElement;
 const EXPAND = '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', SHRINK = '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>';
-const canFill = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), filled = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const canFill = (document.fullscreenEnabled || document.webkitFullscreenEnabled) && !/iPhone|iPod/.test(navigator.userAgent), filled = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 function paintFull(b) {
   b.replaceChildren(icon(filled() ? SHRINK : EXPAND));
   b.title = b.ariaLabel = t(filled() ? 'exitFull' : 'fullScreen');
 }
 function fullButton() {
-  if (installed) return '';
+  if (installed || !canFill) return '';
   const b = el('button.link.iconbtn.full', { type: 'button', onclick: async () => {
-    if (!canFill) return homeScreenTip();
     try { await (filled() ? (document.exitFullscreen ?? document.webkitExitFullscreen).call(document) : (root.requestFullscreen ?? root.webkitRequestFullscreen).call(root)); } catch { toast(t('err_full')); }
   } });
   paintFull(b);
   return b;
 }
 for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, () => document.querySelectorAll('.full').forEach(paintFull));
-// The share sheet that a page can open has no "Add to Home Screen", so the tip points to the browser's own button.
-function homeScreenTip() {
-  dialog(el('h2', {}, t('fullScreen')), el('p', {}, t('homeScreen')), el('ol.homesteps', {}, t('homeSteps').map((s, i) => el('li', {}, icon([SHARE, ADD][i]), el('span', {}, s)))),
-    state && el('p.muted', {}, t('homeLater')), close => el('.row', {}, el('button.btn.primary', { onclick: close }, t('close'))));
-}
 // Opens a short list of languages. Choosing one redraws the page in place.
 function languageButton() {
   const box = el('.language');
@@ -406,15 +402,15 @@ function quit(error) {
   history.replaceState(null, '', location.pathname + location.search);
   home(error);
 }
-// Everything about this game in one place. Ending and leaving still ask first.
+// Everything about this room or game in one place. Ending and leaving still ask first.
 // It closes by itself when the border has drained.
-const SETTINGS_MS = 2500;
+const SETTINGS_MS = 3250;
 function settings() {
   const option = (path, label, run) => close => el('button.btn.option', { type: 'button', onclick: () => { close(); run(); } }, icon(path), label);
   const d = dialog(el('h2', {}, t('settings')), close => el('.options', {},
     option(SIGNAL, t('connInfo'), connInfo)(close),
     state.you === state.host && state.game && state.game.phase !== 'over' && option(STOP, t('endGame'), endGame)(close),
-    option(EXIT, t('leave'), leave)(close)),
+    option(EXIT, t('leave'), leave)(close)), el('small.muted.build', {}, `build ${BUILD}`),
     close => el('.row', {}, el('button.btn.primary', { onclick: close }, t('close'))));
   d.classList.add('settings');
   const ring = el('span.countdown', { ariaHidden: 'true' });
@@ -489,7 +485,14 @@ function qr() {
   return box;
 }
 
-const screen = node => { table?.stop(); table = null; document.querySelector('dialog.settings')?.close(); $app.replaceChildren(node); };
+const screen = node => {
+  table?.stop();
+  table = null;
+  // The room is drawn again whenever something in it changes. That should not close its settings.
+  if (!(node.matches('.lobby') && $app.querySelector('.lobby'))) document.querySelector('dialog.settings')?.close();
+  $app.replaceChildren(node);
+  keepBarShrunk(node.matches('.game'));
+};
 
 // ---- Home ------------------------------------------------------------------
 // Takes the button away once its time is up or everyone has left the room.
@@ -642,7 +645,7 @@ function lobby() {
   const focus = document.activeElement?.id; // the page is drawn again after every change
   screen(el('.home.lobby', {}, el('.corner.left', {}, exit), el('.corner', {}, debugTools(),
     el('button.btn.howto', { type: 'button', onclick: howTo }, t('howTo')),
-    el('button.link.iconbtn', { type: 'button', title: t('connInfo'), ariaLabel: t('connInfo'), onclick: connInfo }, icon(SIGNAL)), fullButton(), languageButton(), themeButton()), el('div.homebox', {},
+    el('button.link.iconbtn', { type: 'button', title: t('settings'), ariaLabel: t('settings'), onclick: settings }, icon(GEAR)), fullButton(), languageButton(), themeButton()), el('div.homebox', {},
     el('.share', {},
       el('button.qrbtn', { type: 'button', title: t('copyLink'), ariaLabel: t('copyLink'), onclick: copyLink }, qr(), el('small.muted', {}, t('clickCopy'))),
       el('.coderow', {}, el('h1', {}, code), el('button.iconbtn', { type: 'button', title: t('copyCode'), ariaLabel: t('copyCode'), onclick: copyCode }, icon(COPY)))),
@@ -663,7 +666,7 @@ const act = msg => net?.send({ no: state.game.no, step: state.step, ...msg });
 function buildTable(g) {
   const T = { no: g.no, step: null, people: [], market: new Map(), look: null, hover: null, sel: null, give: null, get: null, timers: new Set() };
   T.after = (ms, fn) => { const id = setTimeout(() => { T.timers.delete(id); if (table === T) fn(); }, ms); T.timers.add(id); };
-  T.stop = () => { T.timers.forEach(clearTimeout); clearInterval(T.spin); clearTimeout(T.asking); };
+  T.stop = () => { T.timers.forEach(clearTimeout); clearInterval(T.spin); clearTimeout(T.asking); T.closeTip?.(); };
   const mineAt = g.seats.findIndex(s => s.id === state.you), n = g.seats.length;
   g.seats.forEach((s, i) => {
     const mine = i === mineAt, P = { id: s.id, i, mine, avatar: el('.avatar'), name: el('.name'), credits: el('span.credits'), shown: s.credits, tiles: new Map(), projects: new Map() };
@@ -706,7 +709,44 @@ function buildTable(g) {
     el('header.top', {}, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), fullButton(), languageButton(), themeButton()),
     el('.table', {}, el('.others.of' + others.length, {}, others.map(P => P.root)), el('.shelf', {}, T.marketBox, T.info), T.people[mineAt].root));
   screen(T.view);
+  const game = `${code} ${g.no}`; // once per game, not when the language changes
+  if (tipped !== game && barShowing()) T.closeTip = swipeTip();
+  tipped = game;
   return T;
+}
+let tipped = '';
+// On iPhones only a finger can shrink the address bar. This asks for that swipe when the table opens
+// with the bar showing. The swipe goes through to the page, and the window leaves as it starts.
+const SWIPE_MS = 4000, SWIPED = 10; // ms, px
+function swipeTip() {
+  const ring = el('span.countdown', { ariaHidden: 'true' }), hand = el('.swipehand', { ariaHidden: 'true' });
+  ring.innerHTML = '<svg><rect pathLength="1"/></svg>';
+  ring.style.setProperty('--ms', SWIPE_MS + 'ms');
+  hand.innerHTML = SWIPE;
+  const tip = el('.swipetip', { role: 'status' }, el('.swipebox', {}, hand, el('h2', {}, t('swipeUp')), el('p.muted', {}, t('swipeWhy')), ring));
+  const listening = new AbortController(), { signal } = listening, top = scrollY;
+  let touching = false, startY = 0;
+  const leave = () => { tip.style.pointerEvents = 'none'; setTimeout(() => tip.remove(), 200); };
+  const close = () => {
+    if (signal.aborted) return;
+    listening.abort();
+    clearTimeout(timer);
+    tip.classList.add('gone');
+    // It must stay under the finger until that lifts. Otherwise the page never hears that it did,
+    // and the swipe can land on the table below instead of the page.
+    if (!touching) leave();
+  };
+  const timer = setTimeout(close, SWIPE_MS);
+  tip.addEventListener('touchstart', e => { touching = true; startY = e.touches[0].clientY; }, { passive: true });
+  tip.addEventListener('touchmove', e => { if (startY - e.touches[0].clientY > SWIPED) close(); }, { passive: true });
+  for (const type of ['touchend', 'touchcancel']) tip.addEventListener(type, e => {
+    touching = e.touches.length > 0;
+    if (signal.aborted && !touching) leave();
+  }, { passive: true });
+  addEventListener('scroll', () => { if (scrollY - top > SWIPED) close(); }, { signal, passive: true });
+  addEventListener('resize', () => { if (!barShowing()) close(); }, { signal });
+  document.body.append(tip);
+  return close;
 }
 const rollDice = n => { const g = state.game; act({ t: 'roll', n: g.phase === 'choice' ? undefined : n }); };
 
@@ -771,7 +811,8 @@ function drawInfo() {
   // Beside the card, on whichever side has more room, so the card can still be tapped.
   const a = at.by().getBoundingClientRect(), b = T.info.getBoundingClientRect(), above = a.top > innerHeight - a.bottom;
   T.info.style.left = Math.max(8, Math.min(document.documentElement.clientWidth - b.width - 8, a.left + a.width / 2 - b.width / 2)) + 'px';
-  T.info.style.top = Math.max(8, scrollY + (above ? a.top - b.height - 10 : a.bottom + 10)) + 'px';
+  const page = T.view.getBoundingClientRect(); // it scrolls by itself on iPhones, and with the page elsewhere
+  T.info.style.top = Math.max(8, T.view.scrollTop - page.top + (above ? a.top - b.height - 10 : a.bottom + 10)) + 'px';
 }
 
 // Always on the table: what each roll would bring each player, counted again before each roll and
