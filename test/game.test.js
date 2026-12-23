@@ -230,7 +230,40 @@ test('pause, rejoin, new players, host handover and return', () => {
   room.players.find(p => p.key === K(2)).leftAt -= 1000;
   assert.equal(room.join(K(6), { name: 'P6' }), null);
   assert.ok(!room.players.some(p => p.key === K(2)), 'longest away is replaced');
-  assert.ok(room.lines.length && !room.lines.some(l => l.includes('P0')), 'logs hold no names');
+  const lines = room.logs.entries.flatMap(e => e.lines);
+  assert.ok(lines.length && !lines.some(l => /P\d|key-/.test(l)), 'logs hold no names or keys');
+});
+
+test('debug log: a new entry after a game ends or a player leaves, not after a reload', () => {
+  const T = table(3), { room } = T, logs = () => room.logs.entries, last = e => e.lines.at(-1);
+  T.say(0, { t: 'first', id: 'p1' });
+  T.say(0, { t: 'start' });
+  room.offline(K(2));
+  assert.equal(room.join(K(2), { name: 'P2' }), null);
+  assert.equal(logs().length, 1);
+  room.game.phase = 'over';
+  room.game.winner = 0;
+  room.moved();
+  assert.match(last(logs()[0]), /win p1 credits=/);
+  assert.equal(logs().length, 1, 'the finished game stays the newest until something happens');
+  T.say(0, { t: 'start' });
+  assert.equal(logs().length, 2);
+  assert.match(logs()[1].lines[0], /^0\.0 here: p1, p2, p3/);
+  T.say(2, { t: 'leave' });
+  room.offline(K(2)); // the connection closes right after
+  assert.match(last(logs()[1]), /p3 left$/);
+  assert.equal(T.jobs.size, 0, 'play waits');
+  room.join(K(2), { name: 'P2' });
+  assert.equal(logs().length, 3);
+  assert.match(logs()[2].lines[0], /; game roll, turn p\d/);
+  T.say(0, { t: 'lobby' });
+  T.say(0, { t: 'start' });
+  assert.equal(logs().length, 4);
+  T.say(1, { t: 'log' });
+  T.say(0, { t: 'log' });
+  assert.ok(!T.box[K(1)].some(m => m.t === 'log'), 'only the host reads it');
+  assert.equal(T.box[K(0)].findLast(m => m.t === 'log').entries.length, 4);
+  assert.deepEqual(new Room({ send() {}, save() {}, later: () => () => {} }, JSON.parse(T.box.saved)).logs.toJSON(), room.logs.toJSON());
 });
 let again_;
 

@@ -5,6 +5,7 @@ export const STRINGS = {
     // Newest first, one short line each. Group small changes and leave out what players would not notice.
     fullScreen: 'Full screen', exitFull: 'Exit full screen', swipeUp: 'Swipe up', swipeWhy: 'Hides the address bar', err_full: 'This browser did not allow full screen',
     changeLog: 'Change log', changes: [
+      ['2026-12-23', 'Debug log with a separate entry for each game'],
       ['2026-12-23', 'Roomier phone table: hold a card or a player to read it'],
       ['2026-12-23', 'Address bar stays hidden on iPhones'],
       ['2026-12-23', 'Full screen button'],
@@ -33,7 +34,7 @@ export const STRINGS = {
     start: 'Start game', needPlayers: 'Invite a friend or add a bot to start.', waitHost: 'Waiting for {name} to start the game.',
     debug: 'Debug mode', debugWhat: 'What debug mode does', debugOn: 'Debug', getLog: 'Debug log',
     debugInfo: 'Records moves, connections, errors and each player\u2019s browser, without names. Nothing is sent until the host saves the log to GitHub, where it is public.',
-    logIntro: 'Everything recorded in this room so far. It will be public once saved.', logSave: 'Save to GitHub', logDownload: 'Download', logUpload: 'Open GitHub upload',
+    logIntro: 'Each game has its own entry. They will be public once saved.', logAll: 'All', logLatest: 'Latest: {name}', logSave: 'Save to GitHub', logDownload: 'Download', logUpload: 'Open GitHub upload',
     logLong: 'This log is too long to hand over directly. Download it, then drop the file on the GitHub upload page.',
 
     yourTurn: 'Your turn', turnOf: '{name}\u2019s turn', extra: 'Doubles! One more turn',
@@ -103,6 +104,7 @@ export const STRINGS = {
   'zh-Hant': {
     fullScreen: '全螢幕', exitFull: '離開全螢幕', swipeUp: '向上滑', swipeWhy: '隱藏網址列', err_full: '這個瀏覽器不允許全螢幕',
     changeLog: '更新紀錄', changes: [
+      ['2026-12-23', '除錯紀錄：每場遊戲各自一份'],
       ['2026-12-23', '手機牌桌更寬敞：按住卡片或玩家就能查看'],
       ['2026-12-23', 'iPhone 上會隱藏網址列'],
       ['2026-12-23', '全螢幕按鈕'],
@@ -131,7 +133,7 @@ export const STRINGS = {
     start: '開始遊戲', needPlayers: '邀請一位朋友或加入電腦玩家才能開始。', waitHost: '等待 {name} 開始遊戲。',
     debug: '除錯模式', debugWhat: '除錯模式的用途', debugOn: '除錯中', getLog: '除錯紀錄',
     debugInfo: '記錄遊戲動作、連線、錯誤和每位玩家的瀏覽器資訊，不含名字。房主把紀錄存到 GitHub 之前，不會送出任何內容；存上去之後任何人都看得到。',
-    logIntro: '這個房間到目前為止的所有紀錄。儲存後會公開。', logSave: '存到 GitHub', logDownload: '下載', logUpload: '開啟 GitHub 上傳頁',
+    logIntro: '每場遊戲各有一份紀錄。儲存後會公開。', logAll: '全選', logLatest: '最新：{name}', logSave: '存到 GitHub', logDownload: '下載', logUpload: '開啟 GitHub 上傳頁',
     logLong: '這份紀錄太長，無法直接帶過去。請先下載，再把檔案拖到 GitHub 上傳頁。',
 
     yourTurn: '輪到你了', turnOf: '輪到 {name}', extra: '兩顆同點！再來一回合',

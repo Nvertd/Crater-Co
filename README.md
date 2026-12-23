@@ -27,6 +27,7 @@ Durable Object per room rolls the dice and checks every move.
 | `docs/net.js` | Connection to the server |
 | `docs/app.js`, `docs/style.css`, `docs/art.js` | Interface and drawings |
 | `docs/addressbar.js` | Keeps the address bar hidden during a game on iPhones |
+| `docs/debuglog.js` | Debug mode's log, one entry per game |
 | `docs/traits.js` | Bot traits, and the difficulty levels made of them |
 | `docs/strings.js` | All text, in English and Traditional Chinese |
 | `worker/bot.js` | The bots: five levels, and the human weaknesses of the lower ones |

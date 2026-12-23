@@ -5,6 +5,7 @@ import { randomName } from './names.js';
 import { TRAITS, TRAIT_MAX, preset, levelOf } from './traits.js';
 import { artSvg, kindSvg, CREDIT } from './art.js';
 import { GAMES_URL, REPORT_REPO, LOG_BRANCH } from './config.js';
+import { entryName, logFile, githubLink } from './debuglog.js';
 import { cleanName, NAME_MAX, ROLL_MS } from './room.js';
 import { keepBarShrunk, barShowing } from './addressbar.js';
 import qrcode from './vendor/qrcode.js';
@@ -374,7 +375,7 @@ function onMessage(msg) {
     return quit(t('err_' + msg.code));
   }
   if (msg.t === 'notice') return toast(t('notice_' + msg.code, { name: msg.name }));
-  if (msg.t === 'log') return showLog(msg.lines);
+  if (msg.t === 'log') return showLogs(msg.entries);
   if (msg.t === 'avatars') avatars = msg.avatars;
   if (msg.t === 'state') {
     if (!state) { history.replaceState(null, '', '#' + code); store.set('room' + mySlot, code); store.set('last' + mySlot, code); if (msg.debug) net.send({ t: 'note', text: device() }); }
@@ -392,6 +393,7 @@ function quit(error) {
   if (state) {
     store.set('lastAt' + mySlot, Date.now());
     if (alone()) store.set('last' + mySlot, ''); // nobody is left to go back to
+    if (!error) net?.send({ t: 'leave' }); // so the room knows it wasn't a lost connection
   }
   net?.close();
   table?.stop();
@@ -455,18 +457,35 @@ function debugSetting() {
   box.setAttribute('role', 'switch');
   return el('.setting', {}, el('.settingrow', {}, el('label', {}, box, el('span', {}, t('debug'))), more), info);
 }
-function showLog(lines) {
-  const file = `${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}-${code}.txt`;
-  const text = [`Crater Co debug log`, `room ${code}, saved ${new Date().toISOString()}`, '', ...lines, '', 'connections', ...trace.lines, ''].join('\n');
-  const base = `https://github.com/${REPORT_REPO}`;
-  const direct = `${base}/new/${LOG_BRANCH}?filename=${encodeURIComponent('logs/' + file)}&value=${encodeURIComponent(text)}`;
-  const fits = direct.length < 7500; // GitHub refuses longer addresses
-  const link = (cls, href, label, more) => { const a = el('a.btn' + cls, { href, target: '_blank', rel: 'noopener', ...more }, label); return a; };
-  dialog(el('h2', {}, t('getLog')), el('p', {}, t('logIntro')), el('pre.log', { tabIndex: 0 }, text), !fits && el('p', {}, t('logLong')),
-    close => el('.row', {},
-      link('.primary', fits ? direct : `${base}/upload/${LOG_BRANCH}/logs`, t(fits ? 'logSave' : 'logUpload')),
-      link('', URL.createObjectURL(new Blob([text], { type: 'text/plain' })), t('logDownload'), { download: file, target: '' }),
-      el('button.btn', { onclick: close }, t('close'))));
+// The debug page: every entry, newest first. Those chosen are saved or downloaded as one file.
+function showLogs(entries) {
+  if (!entries?.length) return;
+  const list = entries.toReversed(), chosen = new Set([list[0]]);
+  const boxes = list.map(e => el('input', { type: 'checkbox', checked: chosen.has(e), onchange: ev => { if (ev.target.checked) chosen.add(e); else chosen.delete(e); paint(); } }));
+  const all = el('input', { type: 'checkbox', onchange: () => { list.forEach((e, i) => { boxes[i].checked = all.checked; if (all.checked) chosen.add(e); else chosen.delete(e); }); paint(); } });
+  const save = el('a.btn.primary', { target: '_blank', rel: 'noopener' }), get = el('a.btn', {}, t('logDownload')), long = el('p.muted', { hidden: true }, t('logLong'));
+  const paint = () => {
+    const picked = list.filter(e => chosen.has(e));
+    all.checked = picked.length === list.length;
+    all.indeterminate = picked.length > 0 && !all.checked;
+    URL.revokeObjectURL(get.href);
+    for (const a of [save, get]) { a.removeAttribute('href'); a.ariaDisabled = String(!picked.length); }
+    long.hidden = true;
+    save.textContent = t('logSave');
+    if (!picked.length) return;
+    const file = logFile(picked, { title: 'Crater Co', code, backend: 'cloudflare', build: BUILD, connections: trace.lines });
+    const github = githubLink(file, REPORT_REPO, LOG_BRANCH);
+    save.href = github.href;
+    save.textContent = t(github.fits ? 'logSave' : 'logUpload');
+    long.hidden = github.fits;
+    get.href = URL.createObjectURL(new Blob([file.text], { type: 'text/plain' }));
+    get.download = file.name;
+  };
+  paint();
+  dialog(el('h2', {}, t('getLog')), el('p.muted', {}, t('logIntro')),
+    el('.logs', {}, el('.logpick', {}, list.length > 1 && el('label.all', {}, all, t('logAll')), el('.loglist', {}, list.map((e, i) => el('label', {}, boxes[i], entryName(e))))),
+      el('.logview', {}, el('small.muted', {}, t('logLatest', { name: entryName(list[0]) })), el('pre.log', { tabIndex: 0 }, list[0].lines.join('\n')))),
+    long, close => el('.row', {}, save, get, el('button.btn', { onclick: close }, t('close')))).classList.add('debugpage');
 }
 const debugTools = () => !state.debug ? null : state.you === state.host
   ? tool(BUG, t('getLog'), () => net.send({ t: 'log' }), '.debugtag')
@@ -778,13 +797,15 @@ document.addEventListener('click', e => { if (!aboutAt(e)) unlook(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') unlook(); });
 addEventListener('resize', () => { if (table) drawInfo(); });
 // On touch screens a card, or a player on phones, is held to look at it. Letting go closes it.
+// It opens at once, except where a tap does something: there it waits, so a tap stays a tap.
+// Until HOLD_MS has passed the finger may still move on to scroll, which closes it too.
 const HOLD_MS = 220, HOLD_PX = 10;
 let touching = false, hold = null, heldAt = 0;
 const holds = () => touching && !wide.matches;
 function release() {
   if (!hold) return;
   clearTimeout(hold.timer);
-  if (hold.open) heldAt = Date.now();
+  if (hold.firm) heldAt = Date.now();
   hold = null;
   if (table) { table.held = null; drawInfo(); }
 }
@@ -792,11 +813,14 @@ document.addEventListener('pointerdown', e => {
   touching = e.pointerType !== 'mouse';
   release();
   const at = table && holds() && aboutAt(e);
-  if (at) hold = { x: e.clientX, y: e.clientY, timer: setTimeout(() => { if (!table) return; hold.open = true; table.held = at; drawInfo(); }, HOLD_MS) };
+  if (!at) return;
+  const open = () => { if (table) { table.held = at; drawInfo(); } }, taps = e.target.closest('.pick, .chosen');
+  hold = { x: e.clientX, y: e.clientY, timer: setTimeout(() => { hold.firm = true; if (taps) open(); }, HOLD_MS) };
+  if (!taps) open();
 }, true);
-document.addEventListener('pointermove', e => { if (hold && !hold.open && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > HOLD_PX) release(); });
+document.addEventListener('pointermove', e => { if (hold && !hold.firm && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > HOLD_PX) release(); });
 for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, release);
-document.addEventListener('touchmove', e => { if (hold?.open && e.cancelable) e.preventDefault(); }, { passive: false }); // the table stays put meanwhile
+document.addEventListener('touchmove', e => { if (hold?.firm && e.cancelable) e.preventDefault(); }, { passive: false }); // the table stays put meanwhile
 document.addEventListener('contextmenu', e => { if (table && touching) e.preventDefault(); });
 document.addEventListener('click', e => { if (Date.now() - heldAt < 400) { heldAt = 0; e.stopPropagation(); e.preventDefault(); } }, true); // looking is not a tap
 function tapBuild(key) {
@@ -1126,7 +1150,8 @@ function drawResult(T, g, over) {
     el('.won', {}, person(w), g.goal ? el('.wongoal', {}, price(w.credits)) : plans(w)),
     el('div', {}, el('h2', {}, w.id === state.you ? t('youWin') : t('wins', { name: nameOf(w.id) })), el('p.muted', {}, g.goal ? t('winCredits', { n: g.goal }) : t(g.ed !== 2 ? 'winText' : has(w, 'rocket') ? 'winRocket' : 'winMarks'))),
     el('.losers', {}, g.seats.filter(s => s !== w).map(s => el('.loser', {}, person(s), plans(s), el('span.credits', {}, price(s.credits))))),
-    host ? el('.row', {}, el('button.btn.primary', { disabled: !enough, onclick: () => net.send({ t: 'start' }) }, t('again')), el('button.btn', { onclick: () => net.send({ t: 'lobby' }) }, t('backToRoom')))
+    host ? el('.row', {}, el('button.btn.primary', { disabled: !enough, onclick: () => net.send({ t: 'start' }) }, t('again')), el('button.btn', { onclick: () => net.send({ t: 'lobby' }) }, t('backToRoom')),
+        state.debug && el('button.btn.withicon', { onclick: () => net.send({ t: 'log' }) }, icon(BUG), t('getLog')))
       : el('p.muted', {}, t('waitAgain')),
     el('.row', {}, el('button.link', { onclick: () => { T.hide = true; T.result.hidden = true; } }, t('seeBoard')), !host && el('button.link', { onclick: leave }, t('leave')))));
   T.view.append(T.result);
