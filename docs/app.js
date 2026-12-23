@@ -67,7 +67,7 @@ const PEOPLE = '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13
 const CHEVRON = '<path d="M6 9.5l6 6 6-6"/>';
 const HOUSE = '<path d="M3.5 11.5 12 4l8.5 7.5M6 9.5V20h12V9.5M10 20v-5.5h4V20"/>';
 const DICE = '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M9 9v.01M15 9v.01M12 12v.01M9 15v.01M15 15v.01"/>';
-const GEAR = '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>';
+const SLIDERS = '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>';
 const STOP = '<circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx=".5"/>';
 const PEN = '<path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/>', CROWN = '<path d="M4 18h16M4.5 14.5 3 6.5l5 3.5 4-6 4 6 5-3.5-1.5 8z"/>';
 const SWAP = '<path d="M4 9h15l-4-4.5M20 15H5l4 4.5"/>', TOWER = '<path d="M4 20h16M6 20V10h12v10M4.5 10 12 4l7.5 6M12 20v-4"/>';
@@ -408,12 +408,14 @@ function quit(error) {
 // Everything about this room or game in one place. Ending and leaving still ask first.
 // It closes by itself when the border has drained.
 const SETTINGS_MS = 3250;
+const settingsButton = () => el('button.link.iconbtn', { type: 'button', title: t('settings'), ariaLabel: t('settings'), onclick: settings }, icon(SLIDERS));
 function settings() {
-  const option = (path, label, run) => close => el('button.btn.option', { type: 'button', onclick: () => { close(); run(); } }, icon(path), label);
+  const option = (path, label, run, cls = '') => close => el('button.btn.option' + cls, { type: 'button', onclick: () => { close(); run(); } }, icon(path), label);
   const d = dialog(el('h2', {}, t('settings')), close => el('.options', {},
     option(SIGNAL, t('connInfo'), connInfo)(close),
+    option(HISTORY, t('changeLog'), changeLog)(close),
     state.you === state.host && state.game && state.game.phase !== 'over' && option(STOP, t('endGame'), endGame)(close),
-    option(EXIT, t('leave'), leave)(close)), el('small.muted.build', {}, `build ${BUILD}`),
+    option(EXIT, t('leave'), leave, '.danger')(close)), el('small.muted.build', {}, `build ${BUILD}`),
     close => el('.row', {}, el('button.btn.primary', { onclick: close }, t('close'))));
   d.classList.add('settings');
   const ring = el('span.countdown', { ariaHidden: 'true' });
@@ -667,7 +669,7 @@ function lobby() {
   const focus = document.activeElement?.id; // the page is drawn again after every change
   screen(el('.home.lobby', {}, el('.corner.left', {}, exit), el('.corner', {}, debugTools(),
     el('button.btn.howto', { type: 'button', onclick: howTo }, t('howTo')),
-    el('button.link.iconbtn', { type: 'button', title: t('settings'), ariaLabel: t('settings'), onclick: settings }, icon(GEAR)), fullButton(), languageButton(), themeButton()), el('div.homebox', {},
+    settingsButton(), fullButton(), languageButton(), themeButton()), el('div.homebox', {},
     el('.share', {},
       el('button.qrbtn', { type: 'button', title: t('copyLink'), ariaLabel: t('copyLink'), onclick: copyLink }, qr(), el('small.muted', {}, t('clickCopy'))),
       el('.coderow', {}, el('h1', {}, code), el('button.iconbtn', { type: 'button', title: t('copyCode'), ariaLabel: t('copyCode'), onclick: copyCode }, icon(COPY)))),
@@ -733,7 +735,7 @@ function buildTable(g) {
   T.place = () => { T.info.classList.toggle('window', !wide.matches); if (wide.matches) T.info.style.top = T.info.style.left = ''; drawInfo(); };
   const others = T.people.filter(P => !P.mine).sort((a, b) => a.order - b.order);
   T.view = el('.game', {},
-    el('header.top', {}, T.status, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), fullButton(), languageButton(), themeButton()),
+    el('header.top', {}, T.status, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), settingsButton(), fullButton(), languageButton(), themeButton()),
     el('.table', {}, el('.others.of' + others.length, {}, others.map(P => P.root)), el('.shelf', {}, T.marketBox, T.info), T.people[mineAt].root), T.middle, T.throw);
   screen(T.view);
   const game = `${code} ${g.no}`; // once per game, not when the language changes
