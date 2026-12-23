@@ -711,6 +711,8 @@ function buildTable(g) {
   T.two = el('button.dicebtn.times', { type: 'button', onclick: () => rollDice(2) });
   T.status = el('.status', { role: 'status' });
   T.keep = el('button.btn', { type: 'button', onclick: () => act({ t: 'keep' }) });
+  T.throwDice = [newDie(1), newDie(1)];
+  T.throw = el('.throw', {}, T.throwDice); // another player's throw
   T.middle = el('.middle', {}, el('.dicebox', {}, T.one, T.two), T.keep); // your own throw
   T.info = el('.details', { ariaLive: 'polite' });
   T.card = k => {
@@ -729,7 +731,7 @@ function buildTable(g) {
   const others = T.people.filter(P => !P.mine).sort((a, b) => a.order - b.order);
   T.view = el('.game', {},
     el('header.top', {}, T.status, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), fullButton(), languageButton(), themeButton()),
-    el('.table', {}, el('.others.of' + others.length, {}, others.map(P => P.root)), el('.shelf', {}, T.marketBox, T.info), T.people[mineAt].root), T.middle);
+    el('.table', {}, el('.others.of' + others.length, {}, others.map(P => P.root)), el('.shelf', {}, T.marketBox, T.info), T.people[mineAt].root), T.middle, T.throw);
   screen(T.view);
   const game = `${code} ${g.no}`; // once per game, not when the language changes
   if (tipped !== game && barShowing()) T.closeTip = swipeTip();
@@ -777,8 +779,8 @@ const rollDice = n => { const g = state.game; act({ t: 'roll', n: g.phase === 'c
 const wide = matchMedia('(min-width: 1100px)'), phone = matchMedia('(max-width: 860px)');
 wide.addEventListener('change', () => table?.place());
 function look(key, owner, by) {
-  if (holds()) return; // there, holding shows it
-  table.look = { key, owner, by: () => by };
+  const again = holds() && table.look?.key === key && table.look.by() === by && !table.sel;
+  table.look = again ? null : { key, owner, by: () => by }; // a tap leaves it open, and another tap closes it
   drawInfo();
 }
 const aboutAt = e => { for (let n = e.target; n && n !== document; n = n.parentNode) if (n.about && (n.about.key || phone.matches)) return n.about; return null; };
@@ -793,10 +795,11 @@ document.addEventListener('focusin', e => { if (e.target.matches?.(':focus-visib
 document.addEventListener('focusout', () => hover(null));
 // A tap anywhere else, or Escape, closes it.
 const unlook = () => { if (table?.look || table?.sel) { table.look = table.sel = null; drawTable(); } };
-document.addEventListener('click', e => { if (!aboutAt(e)) unlook(); });
+document.addEventListener('click', e => { if (!aboutAt(e)?.key) unlook(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') unlook(); });
 addEventListener('resize', () => { if (table) drawInfo(); });
 // On touch screens a card, or a player on phones, is held to look at it. Letting go closes it.
+// A short tap on a card leaves its details open instead, see look().
 // It opens at once, except where a tap does something: there it waits, so a tap stays a tap.
 // Until HOLD_MS has passed the finger may still move on to scroll, which closes it too.
 const HOLD_MS = 220, HOLD_PX = 10;
@@ -806,8 +809,12 @@ function release() {
   if (!hold) return;
   clearTimeout(hold.timer);
   if (hold.firm) heldAt = Date.now();
+  if (table) {
+    if (hold.firm) table.look = null;
+    table.held = null;
+    drawInfo();
+  }
   hold = null;
-  if (table) { table.held = null; drawInfo(); }
 }
 document.addEventListener('pointerdown', e => {
   touching = e.pointerType !== 'mouse';
@@ -962,16 +969,35 @@ function drawTown(T, P, g) {
   });
 }
 
-// Your own throw takes the middle of the screen, then leaves. Everyone else's shows as small dice on
+// Your own throw takes the middle of the screen, then leaves. Everyone else's flies there from their
+// box and lies there for a moment. Before and after, it shows as small dice on
 // the edge of their box, where the result of your own stays too.
+const LIE_MS = 1000; // how long a throw stays in the middle once it has landed
+function throwFrom(T, g) {
+  const mark = T.thrown = {}, from = middle(T.people[g.turn].idline.firstChild);
+  T.throwDice.forEach((die, i) => {
+    die.hidden = i >= g.dice.length;
+    if (die.hidden || still()) return;
+    die.getAnimations().forEach(a => a.cancel());
+    const lands = middle(die), x = from[0] - lands[0], y = from[1] - lands[1], turn = i ? 1 : -1;
+    const at = (left, lift, size, spin) => `translate(${x * left}px, ${y * left - lift}px) scale(${size}) rotate(${spin * turn}deg)`;
+    die.animate([{ transform: at(1, 0, .35, -620), opacity: 0 }, { transform: at(.8, 26, .6, -480), opacity: 1, offset: .15 }, { transform: at(.3, 54, 1.2, -200), offset: .55 },
+      { transform: at(0, 0, .96, -20), offset: .8 }, { transform: at(0, 12, 1.02, -6), offset: .9 }, { transform: at(0, 0, 1, 0) }], { duration: ROLL_MS - 50 + i * 50, easing: 'ease-out' });
+  });
+  T.after(ROLL_MS + LIE_MS, () => { if (T.thrown === mark) { T.thrown = null; drawTable(); } });
+}
 function drawDice(T, g, myTurn) {
   const waiting = g.phase === 'roll', roll = g.phase === 'rolling', two = twoDice(g, g.seats[g.turn]), can = myTurn && (waiting || g.phase === 'choice');
-  const show = can || (myTurn && roll), sets = [T.dice, T.people[g.turn].dice];
+  const show = can || (myTurn && roll), sets = [T.dice, T.people[g.turn].dice, T.throwDice];
   T.middle.classList.toggle('show', show);
   T.keep.hidden = g.phase !== 'choice';
-  for (const P of T.people) P.toss.hidden = P.i !== g.turn || (!waiting && !g.dice) || (P.mine && show);
+  const thrown = roll && !myTurn && T.rolled !== g.round;
+  if (thrown) throwFrom(T, g);
+  else if (waiting || myTurn) T.thrown = null;
+  T.throw.classList.toggle('show', !!T.thrown);
+  for (const P of T.people) P.toss.hidden = P.i !== g.turn || (!waiting && !g.dice) || (P.mine && show) || (!P.mine && !!T.thrown);
   for (const b of [T.one, T.two]) { b.classList.toggle('pick', can); b.disabled = !can; }
-  const toss = T.people[g.turn].toss, tumble = on => { for (const e of [T.one, toss]) e.classList.toggle('tumble', on); };
+  const toss = T.people[g.turn].toss, tumble = on => { for (const e of [T.one, toss, T.throw]) e.classList.toggle('tumble', on); };
   toss.classList.toggle('idle', waiting);
   if (!waiting && !g.dice) return; // the opening rounds have no roll
   if (waiting) { // one die, or a choice of one or two
