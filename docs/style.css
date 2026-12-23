@@ -25,6 +25,7 @@
   --card: #fff; --card-line: #cbd2de;
 }
 *, *::before, *::after { box-sizing: border-box; }
+* { touch-action: manipulation; } /* two quick taps never zoom; scrolling and pinching still work */
 * { margin: 0; }
 :root:lang(zh-Hant) { --cjk: "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei"; line-break: strict; }
 [hidden] { display: none !important; }
