@@ -57,6 +57,7 @@ const COPY = '<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H
 const SIGNAL = '<path d="M2.5 9a14 14 0 0 1 19 0M6 12.8a9 9 0 0 1 12 0M9.3 16.4a4.2 4.2 0 0 1 5.4 0M12 20v.01"/>';
 const HISTORY = '<path d="M3.5 12a8.5 8.5 0 1 0 2.8-6.3L3.5 8.2M3.5 3.5v4.7h4.7M12 7.5V12l3 2"/>';
 const ROBOT = '<path d="M12 8V4.5M9.5 13v1M14.5 13v1M2.5 12v3M21.5 12v3"/><rect x="5.5" y="8" width="13" height="11" rx="2.5"/>';
+const SHARE = '<path d="M12 15V3.5M8 7l4-3.5 4 3.5M8 11H5.5v9.5h13V11H16"/>', ADD = '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>';
 const CROSS = '<path d="M6 6l12 12M18 6L6 18"/>';
 const PEOPLE = '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.5A6.5 6.5 0 0 1 21.5 20"/>';
 const CHEVRON = '<path d="M6 9.5l6 6 6-6"/>';
@@ -115,6 +116,31 @@ function marketCard(key, tag = 'button') {
 }
 
 const GLOBE = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5.5 5.5 5.5 12.5 0 18M12 3c-5.5 5.5-5.5 12.5 0 18"/>';
+// Full screen hides the browser's bars. Where a page can't do that (iPhones), a tip leads to
+// the Home Screen instead, and the game opened from there has no bars to hide.
+const root = document.documentElement;
+const EXPAND = '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', SHRINK = '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>';
+const canFill = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), filled = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+function paintFull(b) {
+  b.replaceChildren(icon(filled() ? SHRINK : EXPAND));
+  b.title = b.ariaLabel = t(filled() ? 'exitFull' : 'fullScreen');
+}
+function fullButton() {
+  if (installed) return '';
+  const b = el('button.link.iconbtn.full', { type: 'button', onclick: async () => {
+    if (!canFill) return homeScreenTip();
+    try { await (filled() ? (document.exitFullscreen ?? document.webkitExitFullscreen).call(document) : (root.requestFullscreen ?? root.webkitRequestFullscreen).call(root)); } catch { toast(t('err_full')); }
+  } });
+  paintFull(b);
+  return b;
+}
+for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(type, () => document.querySelectorAll('.full').forEach(paintFull));
+// The share sheet that a page can open has no "Add to Home Screen", so the tip points to the browser's own button.
+function homeScreenTip() {
+  dialog(el('h2', {}, t('fullScreen')), el('p', {}, t('homeScreen')), el('ol.homesteps', {}, t('homeSteps').map((s, i) => el('li', {}, icon([SHARE, ADD][i]), el('span', {}, s)))),
+    state && el('p.muted', {}, t('homeLater')), close => el('.row', {}, el('button.btn.primary', { onclick: close }, t('close'))));
+}
 // Opens a short list of languages. Choosing one redraws the page in place.
 function languageButton() {
   const box = el('.language');
@@ -140,7 +166,6 @@ function languageButton() {
   return box;
 }
 function themeButton() {
-  const root = document.documentElement;
   const b = el('button.link.iconbtn', { type: 'button', onclick: () => {
     if (root.dataset.theme === 'light') delete root.dataset.theme; else root.dataset.theme = 'light';
     store.set('theme', root.dataset.theme ?? 'dark');
@@ -219,7 +244,7 @@ const saveMe = d => { me.name = d.name.trim(); me.avatar = d.avatar; for (const 
 const profile = () => ({ name: me.name, avatar: me.avatar });
 
 function dialog(...kids) {
-  const d = el('dialog', { onclose: () => d.remove(), onclick: e => { if (e.target === d) d.close(); } }, el('div', {}, kids.map(k => typeof k === 'function' ? k(() => d.close()) : k)));
+  const d = el('dialog', { onclose: () => d.remove(), onclick: e => { if (e.target === d) d.close(); } }, el('div', {}, kids.filter(Boolean).map(k => typeof k === 'function' ? k(() => d.close()) : k)));
   d.tabIndex = -1;
   document.body.append(d);
   d.showModal();
@@ -501,7 +526,7 @@ function home(error) {
     err.textContent = t('err_code');
     err.hidden = false;
   };
-  screen(el('.home', {}, el('.corner.left', {}, el('a.link.iconbtn', { href: GAMES_URL, title: t('allGames'), ariaLabel: t('allGames') }, icon(HOUSE))), el('.corner', {}, languageButton(), themeButton()), el('.corner.low', {}, el('button.link.iconbtn', { type: 'button', title: t('changeLog'), ariaLabel: t('changeLog'), onclick: changeLog }, icon(HISTORY))), el('div.homebox.split', {},
+  screen(el('.home', {}, el('.corner.left', {}, el('a.link.iconbtn', { href: GAMES_URL, title: t('allGames'), ariaLabel: t('allGames') }, icon(HOUSE))), el('.corner', {}, fullButton(), languageButton(), themeButton()), el('.corner.low', {}, el('button.link.iconbtn', { type: 'button', title: t('changeLog'), ariaLabel: t('changeLog'), onclick: changeLog }, icon(HISTORY))), el('div.homebox.split', {},
     el('.brand', {}, el('.fan', { ariaHidden: 'true' }, ['glow', 'drill', 'tea'].map(k => marketCard(k, 'div'))), el('h1', {}, t('title')), credit(), el('p', {}, t('tagline'))),
     el('.setup', {}, profileFields(draft), err,
     el('.actions', {},
@@ -617,7 +642,7 @@ function lobby() {
   const focus = document.activeElement?.id; // the page is drawn again after every change
   screen(el('.home.lobby', {}, el('.corner.left', {}, exit), el('.corner', {}, debugTools(),
     el('button.btn.howto', { type: 'button', onclick: howTo }, t('howTo')),
-    el('button.link.iconbtn', { type: 'button', title: t('connInfo'), ariaLabel: t('connInfo'), onclick: connInfo }, icon(SIGNAL)), languageButton(), themeButton()), el('div.homebox', {},
+    el('button.link.iconbtn', { type: 'button', title: t('connInfo'), ariaLabel: t('connInfo'), onclick: connInfo }, icon(SIGNAL)), fullButton(), languageButton(), themeButton()), el('div.homebox', {},
     el('.share', {},
       el('button.qrbtn', { type: 'button', title: t('copyLink'), ariaLabel: t('copyLink'), onclick: copyLink }, qr(), el('small.muted', {}, t('clickCopy'))),
       el('.coderow', {}, el('h1', {}, code), el('button.iconbtn', { type: 'button', title: t('copyCode'), ariaLabel: t('copyCode'), onclick: copyCode }, icon(COPY)))),
@@ -678,7 +703,7 @@ function buildTable(g) {
   T.place = () => { T.info.classList.toggle('window', !wide.matches); if (wide.matches) T.info.style.top = T.info.style.left = ''; drawInfo(); };
   const others = T.people.filter(P => !P.mine).sort((a, b) => a.order - b.order);
   T.view = el('.game', {},
-    el('header.top', {}, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), languageButton(), themeButton()),
+    el('header.top', {}, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), fullButton(), languageButton(), themeButton()),
     el('.table', {}, el('.others.of' + others.length, {}, others.map(P => P.root)), el('.shelf', {}, T.marketBox, T.info), T.people[mineAt].root));
   screen(T.view);
   return T;
