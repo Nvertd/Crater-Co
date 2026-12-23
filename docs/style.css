@@ -249,8 +249,8 @@ summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 .fan .left { display: none; }
 
 /* ---- Table ---- */
-.game { position: relative; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr); overflow-x: clip; }
-.top { display: flex; align-items: center; justify-content: flex-end; gap: 0 18px; padding: 2px 20px; }
+.game { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; position: relative; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr); overflow-x: clip; }
+.top { position: relative; min-height: 44px; display: flex; align-items: center; justify-content: flex-end; gap: 0 18px; padding: 2px 20px; }
 .tool .icon { display: none; }
 .table { width: 100%; max-width: 1240px; margin: 0 auto; padding: 4px 20px 16px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 14px; }
 .others { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
@@ -284,25 +284,34 @@ summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 @keyframes bump { 0% { opacity: 0; transform: translateY(12px); } 18%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
 
 .market { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: clamp(118px, 18.5dvh, 158px); gap: 10px; }
-.tray { container-type: inline-size; display: grid; align-content: center; justify-items: center; gap: 5px; text-align: center; min-width: 0; }
 .dicebox { display: flex; gap: 10px; }
 .dicebtn { display: flex; gap: 6px; padding: 6px; border-radius: 14px; }
 .dicebtn:disabled { cursor: default; }
 /* One or two dice: two buttons of the same size. */
 .times { width: 52px; height: 52px; padding: 0; align-items: center; justify-content: center; background: var(--solid); color: var(--on-solid); font-size: 1.375rem; font-weight: 800; }
-.die { --d: min(56px, (100cqw - 20px) / 2); width: var(--d); height: var(--d); padding: calc(var(--d) * .15); border-radius: calc(var(--d) * .23); background: var(--solid); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); place-items: center; }
+.middle { position: fixed; left: 50%; top: 46%; z-index: 7; display: grid; justify-items: center; gap: 14px; padding: 18px; border-radius: 22px; background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: 0 0 0 1.5px var(--line), 0 18px 60px #0009; transform: translate(-50%, -50%) scale(.6); opacity: 0; visibility: hidden; pointer-events: none; transition: transform .25s var(--ease) .45s, opacity .2s .45s, visibility 0s .7s; } /* the result stays for a moment */
+.middle.show { transform: translate(-50%, -50%); opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s; }
+.middle .die { --d: 72px; }
+.middle .times { width: 76px; height: 76px; font-size: 1.875rem; }
+.toss { position: absolute; left: 50%; top: -13px; z-index: 4; transform: translateX(-50%); display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: var(--turn); pointer-events: none; }
+.toss .die { --d: 24px; }
+.toss.idle .die { animation: nudge 1.4s var(--ease) infinite; }
+@keyframes nudge { 0%, 60%, 100% { transform: none; } 70% { transform: rotate(-14deg); } 80% { transform: rotate(12deg); } 90% { transform: rotate(-6deg); } }
+.die { --d: 56px; width: var(--d); height: var(--d); padding: calc(var(--d) * .15); border-radius: calc(var(--d) * .23); background: var(--solid); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); place-items: center; }
 .die i { width: calc(var(--d) * .17); height: calc(var(--d) * .17); border-radius: 50%; background: var(--on-solid); }
 .tumble .die { animation: tumble .32s linear infinite; }
 .tumble .die + .die { animation-direction: reverse; }
 @keyframes tumble { 25% { transform: translateY(-5px) rotate(90deg); } 50% { transform: rotate(180deg); } 75% { transform: translateY(-3px) rotate(270deg); } 100% { transform: rotate(360deg); } }
-.status { min-width: 0; max-width: 100%; }
-.status b { display: block; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
-.status small { display: block; color: var(--muted); font-size: .8125rem; font-weight: 500; line-height: 1.25; }
-.status.big b { font-size: 1.375rem; line-height: 1.1; }
+.status { position: absolute; left: 50%; transform: translateX(-50%); max-width: 56%; display: flex; align-items: baseline; justify-content: center; gap: 10px; text-align: center; }
+.status b { font-weight: 800; font-size: 1.125rem; line-height: 1.2; }
+.status small { color: var(--muted); font-size: 1rem; font-weight: 500; line-height: 1.25; }
+.status.big b { font-size: 1.375rem; line-height: 1.1; white-space: nowrap; }
 .btn.pass { background: #24804d; color: #fff; box-shadow: none; }
 .btn.pass:hover { background: #1c6a3f; }
 .extra { display: flex; gap: 6px; }
 .extra:empty { display: none; }
+.self .extra { margin-left: auto; }
+.self .extra:not(:empty) + .credits { margin-left: 0; }
 .extra .btn { min-height: 34px; padding: 0 12px; font-size: .8125rem; }
 .shelf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 /* Details of one building: a fixed place on large screens, a window on small ones. */
@@ -317,7 +326,10 @@ summary { cursor: pointer; font-weight: 700; min-height: 32px; }
 .details dt { color: var(--muted); font-size: .75rem; font-weight: 600; }
 .details dd { font-weight: 700; }
 .details .again { font-weight: 800; }
-.details.window { position: absolute; z-index: 7; width: min(280px, calc(100vw - 16px)); box-shadow: 0 0 0 1.5px var(--line), 0 14px 40px #0009; pointer-events: none; animation: fade .15s; }
+.details.sheet { width: min(420px, calc(100vw - 16px)) !important; }
+.sheet .credits { margin-left: auto; }
+.sheet .avatar { --s: 32px; }
+.details.window { position: absolute; z-index: 9; width: min(280px, calc(100vw - 16px)); box-shadow: 0 0 0 1.5px var(--line), 0 14px 40px #0009; pointer-events: none; animation: fade .15s; }
 @media (min-width: 1100px) {
   .table { max-width: 1400px; }
   .shelf { grid-template-columns: 230px minmax(0, 1fr); }
@@ -438,16 +450,21 @@ dialog dt { font-weight: 800; }
   .self .idline, .self .plans, .self .town { grid-column: 1; }
   .self .idline { justify-content: flex-start; }
   .self .credits { margin-left: 0; }
+  .self .extra { order: 1; margin-left: 8px; }
   .self .plans { justify-content: flex-start; flex-wrap: wrap; }
   .self .stats { grid-column: 2; grid-row: 1 / -1; align-self: center; }
 }
+/* Fifteen cards: eight above, and seven below them in the middle. */
+@media (min-width: 861px) {
+  .market { grid-template-columns: repeat(16, minmax(0, 1fr)); }
+  .market > .card { grid-column-end: span 2; }
+  .market:not(.offer) > :nth-child(9) { grid-column-start: 2; }
+}
 /* Second edition: low numbers, high numbers, and the landmarks beside both. */
 @media (min-width: 861px) {
-  .offer [data-slot^="low"] { grid-row: 1; }
-  .offer [data-slot^="high"] { grid-row: 2; }
-  .offer [data-slot="marks0"] { grid-area: 1 / 6; } .offer [data-slot="marks1"] { grid-area: 1 / 7; } .offer [data-slot="marks2"] { grid-area: 1 / 8; }
-  .offer [data-slot="marks3"] { grid-area: 2 / 6; } .offer [data-slot="marks4"] { grid-area: 2 / 7; }
-  .offer .tray { grid-area: 2 / 8; }
+  .offer [data-slot^="low"], .offer [data-slot="marks0"], .offer [data-slot="marks1"], .offer [data-slot="marks2"] { grid-row: 1; }
+  .offer [data-slot^="high"], .offer [data-slot="marks3"], .offer [data-slot="marks4"] { grid-row: 2; }
+  .offer [data-slot="high0"] { grid-column-start: 2; }
   .self .plan.open { width: 46px; }
 }
 /* Short windows, such as a laptop: tighter, so the whole table fits. */
@@ -462,11 +479,14 @@ dialog dt { font-weight: 800; }
 
 /* ---- Phones and narrow windows ---- */
 @media (max-width: 860px) {
-  .top { padding: 0 6px; gap: 0; }
+  .top { min-height: 48px; padding: 0 6px; gap: 0; }
   .tool .word { display: none; }
   .tool .icon { display: grid; }
   .tool, .top .iconbtn { min-width: 40px; display: grid; place-items: center; }
-  .table { padding: 2px 8px max(10px, env(safe-area-inset-bottom)); gap: 8px; align-content: start; }
+  .table { padding: 10px 8px max(10px, env(safe-area-inset-bottom)); gap: 8px; display: flex; flex-direction: column; flex: 1 0 auto; }
+  .game { display: flex; flex-direction: column; }
+  .top, .others, .self { flex: none; }
+  .shelf { flex: 1 0 245px; min-height: 0; max-height: 386px; grid-template-rows: minmax(0, 1fr); } /* the cards take the height that is left */
   .others { gap: 7px; }
   .others.of1 { justify-content: stretch; grid-auto-columns: minmax(0, 1fr); }
   .person { padding: 7px 8px; gap: 6px; border-radius: 12px; }
@@ -478,17 +498,21 @@ dialog dt { font-weight: 800; }
   .others .credits { font-size: 1rem; }
   .others .plan { width: 24px; height: 24px; padding: 3px; border-radius: 6px; }
   .others .plans, .others .town { gap: 4px; }
-  .others .town { min-height: 28px; align-content: start; }
-  .others .tile { height: 28px; padding: 0 5px; font-size: .75rem; border-radius: 7px; }
-  .others:not(.of1) .goal { display: none; }
+  .others .town { min-height: 24px; align-content: start; }
+  .others .tile { height: 24px; padding: 0 4px; font-size: .75rem; border-radius: 7px; }
+  .others:not(.of1) .goal, .others:not(.of1) .plan:not(.done) { display: none; } /* only what they have built */
   .others:not(.of1) .tile .art { display: none; }
   .others .tile .art { width: 18px; height: 18px; }
   .others .tile.pick { height: 36px; padding: 0 9px; }
-  .market { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: clamp(92px, 12.4dvh, 110px); gap: 6px; }
-  .tray { grid-column: 1 / -1; order: -1; display: flex; align-items: center; justify-content: center; gap: 12px; text-align: left; min-height: 52px; align-self: center; }
-  .market { grid-template-rows: 64px; }
-  .extra { flex: none; }
-  .die { --d: 50px; }
+  .market { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); height: 100%; min-height: 0; gap: 7px; }
+  .middle .die { --d: 80px; }
+  .toss { top: -10px; padding: 2px; }
+  .toss .die { --d: 20px; }
+  .status { position: static; transform: none; flex: 1; min-width: 0; max-width: none; margin-left: 6px; display: block; text-align: left; }
+  .status b { display: block; font-size: .9375rem; }
+  .status.big b { font-size: 1.125rem; }
+  .status small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: .75rem; line-height: 1.2; }
+  .others .stats { display: none; } /* held to view instead */
   .card { padding: 5px 6px; border-radius: 10px; }
   .card .on { font-size: 1.0625rem; }
   .card .left { font-size: .6875rem; }
@@ -507,14 +531,17 @@ dialog dt { font-weight: 800; }
   .self .plans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .self .plans.marks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .self .marks .plan.done { height: 34px; grid-template-rows: 1fr; } .self .marks .plan .title { grid-area: 1 / 2; white-space: normal; } .self .marks .plan .art { grid-row: 1; }
-  .offer .card .link2 { flex-direction: row; align-items: center; gap: 1px; right: 4px; }
+  .market .card .link2 { flex-direction: row; align-items: center; gap: 0; right: 4px; font-size: .6875rem; letter-spacing: -.05em; }
+  .market .card .kindicon, .market .card .kindicon svg { width: 14px; height: 14px; }
+  .market .card .price { gap: 1px; }
   .card.mark .on { font-size: .75rem; letter-spacing: -.02em; }
-  .self .plan { height: 52px; padding: 4px 5px; grid-template-columns: 22px minmax(0, 1fr); grid-template-rows: 1fr auto; column-gap: 4px; }
+  .self .plan { height: 46px; padding: 4px 5px; grid-template-columns: 22px minmax(0, 1fr); grid-template-rows: 1fr auto; column-gap: 4px; }
   .self .plan.open { height: 26px; align-self: center; }
   .self .plan .title { grid-column: 1 / -1; grid-row: 1; font-size: .6875rem; line-height: 1.1; white-space: nowrap; letter-spacing: -.02em; }
   .self .plan .art { grid-row: 2; width: 24px; height: 24px; }
-  .self .tile { height: 36px; }
-  .self .tile .art { width: 22px; height: 22px; }
+  .self .town { min-height: 32px; gap: 5px; }
+  .self .tile { height: 32px; padding: 0 5px; }
+  .self .tile .art { width: 20px; height: 20px; }
   .won .plan { width: 52px; height: 52px; }
   .won .marks .plan { width: 46px; height: 46px; }
   .qr { width: 124px; }
@@ -523,8 +550,6 @@ dialog dt { font-weight: 800; }
   .coderow h1 { font-size: 1.875rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; } }
-/* A long name still fits beside the market. */
-@media (min-width: 861px) and (max-width: 1320px) { .status b { font-size: .75rem; } .status.big b { font-size: 1.125rem; } .extra .btn { min-height: 30px; } }
 /* Chinese names stay on one line, clear of the type icons. */
 :root:lang(zh-Hant) .dhead b { font-size: 1rem; white-space: nowrap; }
 @media (max-width: 860px) { :root:lang(zh-Hant) .card .title { font-size: .625rem; } }

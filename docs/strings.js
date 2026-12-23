@@ -5,6 +5,7 @@ export const STRINGS = {
     // Newest first, one short line each. Group small changes and leave out what players would not notice.
     fullScreen: 'Full screen', exitFull: 'Exit full screen', swipeUp: 'Swipe up', swipeWhy: 'Hides the address bar', err_full: 'This browser did not allow full screen',
     changeLog: 'Change log', changes: [
+      ['2026-12-23', 'Roomier phone table: hold a card or a player to read it'],
       ['2026-12-23', 'Address bar stays hidden on iPhones'],
       ['2026-12-23', 'Full screen button'],
       ['2026-12-22', 'Second edition with a changing market'],
@@ -83,9 +84,9 @@ export const STRINGS = {
       ['Your turn', 'Tap the dice to roll. Every building with that number does its job. Then build one thing, or pass.'],
       ['Colors', 'Green pays its owner on anyone\u2019s roll. Blue pays only on your own roll. Red takes credits from whoever rolled. Gray hubs work on your own roll, one of each per player.'],
       ['Order', 'Red goes first, starting with the player before the roller. Then green and blue, then hubs. If you run out of credits, you owe nothing.'],
-      ['Earnings table', 'Shows what you would gain or lose on every roll, right now. Two numbers mean it depends on who rolls or who they pick. Faded numbers need Twin Thrusters.'],
+      ['Earnings table', 'Shows what you would gain or lose on every roll, right now. Two numbers mean it depends on who rolls or who they pick. Faded numbers need Twin Thrusters. On phones, hold a player\u2019s picture or name to see theirs.'],
       ['Icons', 'Small icons mark building types. A card showing 2\u00d7 and an icon pays 2 for each building you own with that icon.'],
-      ['Building', 'Tap a yellow card to read it, then tap it again to build it.'],
+      ['Building', 'Tap a yellow card, then tap it again to build it. To read a card, point at it, or hold it on a touch screen.'],
     ],
     rules2: [
       ['Goal', 'Be the first to build three landmarks, or build the Moonshot. If the host chose credits instead, be the first to hold that many at once.'],
@@ -95,13 +96,14 @@ export const STRINGS = {
       ['Landmarks', 'There is one of each, and your second and third cost more. \u201cEveryone\u201d works for all players from then on. \u201cOnce\u201d happens right when you build it.'],
       ['Colors', 'Green pays its owner on anyone\u2019s roll. Blue pays only on your own roll. Red takes credits from whoever rolled. Gray hubs work on your own roll, and you can own several.'],
       ['Order', 'Red goes first, starting with the player before the roller. Then green and blue, then hubs, then landmarks. If you run out of credits, you owe nothing.'],
-      ['Earnings table', 'Shows what you would gain or lose on every roll, right now. Two numbers mean it depends on who rolls. Doubles are counted only for 12.'],
-      ['Building', 'Tap a yellow card to read it, then tap it again to build it.'],
+      ['Earnings table', 'Shows what you would gain or lose on every roll, right now. Two numbers mean it depends on who rolls. Doubles are counted only for 12. On phones, hold a player\u2019s picture or name to see theirs.'],
+      ['Building', 'Tap a yellow card, then tap it again to build it. To read a card, point at it, or hold it on a touch screen.'],
     ],
   },
   'zh-Hant': {
     fullScreen: '全螢幕', exitFull: '離開全螢幕', swipeUp: '向上滑', swipeWhy: '隱藏網址列', err_full: '這個瀏覽器不允許全螢幕',
     changeLog: '更新紀錄', changes: [
+      ['2026-12-23', '手機牌桌更寬敞：按住卡片或玩家就能查看'],
       ['2026-12-23', 'iPhone 上會隱藏網址列'],
       ['2026-12-23', '全螢幕按鈕'],
       ['2026-12-22', '第二版：不斷變動的市場'],
@@ -180,9 +182,9 @@ export const STRINGS = {
       ['輪到你時', '點骰子來擲，所有符合點數的建築都會生效。接著蓋一項，或是跳過。'],
       ['顏色', '綠色：任何人擲出，擁有者都有收入。藍色：只有自己擲出才有收入。紅色：向擲骰的人收錢。灰色樞紐：自己擲出才生效，每種只能有一棟。'],
       ['順序', '先結算紅色，從擲骰者的上一位玩家開始；再來是綠色和藍色，最後是樞紐。錢不夠付時，付到沒有為止，不會欠債。'],
-      ['收入表', '顯示現在擲出每個點數時，你會賺多少或付多少。出現兩個數字，表示結果取決於誰擲骰，或對方選擇誰。變淡的數字要有雙推進器才擲得到。'],
+      ['收入表', '顯示現在擲出每個點數時，你會賺多少或付多少。出現兩個數字，表示結果取決於誰擲骰，或對方選擇誰。變淡的數字要有雙推進器才擲得到。在手機上，按住玩家的頭像或名字就能看他們的表。'],
       ['圖示', '小圖示代表建築類型。卡片上寫著 2× 加圖示，表示你每擁有一棟該圖示的建築，就獲得 2。'],
-      ['建造', '點一下黃框的卡片查看內容，再點一次就建造。'],
+      ['建造', '點一下黃框的卡片，再點一次就建造。想看卡片說明，用滑鼠指著它，或在觸控螢幕上按住它。'],
     ],
     rules2: [
       ['目標', '最先蓋好三座地標，或蓋好登月火箭的玩家獲勝。如果房主改用月幣決勝，最先同時持有指定數量的玩家獲勝。'],
@@ -192,8 +194,8 @@ export const STRINGS = {
       ['地標', '每座只有一張，第二座和第三座比較貴。「所有人」：蓋好後對每位玩家都有效。「一次」：蓋好的當下生效。'],
       ['顏色', '綠色：任何人擲出，擁有者都有收入。藍色：只有自己擲出才有收入。紅色：向擲骰的人收錢。灰色樞紐：自己擲出才生效，可以擁有多棟。'],
       ['順序', '先結算紅色，從擲骰者的上一位玩家開始；再來是綠色和藍色，接著是樞紐，最後是地標。錢不夠付時，付到沒有為止，不會欠債。'],
-      ['收入表', '顯示現在擲出每個點數時，你會賺多少或付多少。出現兩個數字，表示結果取決於誰擲骰。只有 12 會算入兩顆同點的效果。'],
-      ['建造', '點一下黃框的卡片查看內容，再點一次就建造。'],
+      ['收入表', '顯示現在擲出每個點數時，你會賺多少或付多少。出現兩個數字，表示結果取決於誰擲骰。只有 12 會算入兩顆同點的效果。在手機上，按住玩家的頭像或名字就能看他們的表。'],
+      ['建造', '點一下黃框的卡片，再點一次就建造。想看卡片說明，用滑鼠指著它，或在觸控螢幕上按住它。'],
     ],
   },
 };

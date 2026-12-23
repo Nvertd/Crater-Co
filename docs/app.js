@@ -668,6 +668,7 @@ function buildTable(g) {
   T.after = (ms, fn) => { const id = setTimeout(() => { T.timers.delete(id); if (table === T) fn(); }, ms); T.timers.add(id); };
   T.stop = () => { T.timers.forEach(clearTimeout); clearInterval(T.spin); clearTimeout(T.asking); T.closeTip?.(); };
   const mineAt = g.seats.findIndex(s => s.id === state.you), n = g.seats.length;
+  T.extra = el('.extra');
   g.seats.forEach((s, i) => {
     const mine = i === mineAt, P = { id: s.id, i, mine, avatar: el('.avatar'), name: el('.name'), credits: el('span.credits'), shown: s.credits, tiles: new Map(), projects: new Map() };
     P.town = el('.town', { role: 'group' });
@@ -680,16 +681,18 @@ function buildTable(g) {
     P.plans = el('.plans' + (g.ed === 2 ? '.marks' : ''), { role: 'group' }, g.ed === 2 ? [] : PROJECT_KEYS.map(P.plan));
     const who = el(mine ? 'button.who2' : '.who2', mine ? { type: 'button', title: t('profile'), onclick: editProfile } : {}, P.avatar, P.name);
     // The whole box can be picked when the beacon asks who pays.
-    P.root = el('.person' + (mine ? '.self' : ''), { onclick: () => P.root.classList.contains('pick') && act({ t: 'player', id: s.id }) }, el('.idline', {}, who, P.credits), P.plans, P.town, P.stats = el('.stats'));
+    P.root = el('.person' + (mine ? '.self' : ''), { onclick: () => P.root.classList.contains('pick') && act({ t: 'player', id: s.id }) }, P.idline = el('.idline', {}, who, mine && T.extra, P.credits), P.plans, P.town, P.stats = el('.stats'), P.toss = el('.toss', { ariaHidden: 'true' }));
+    if (!mine) P.idline.about = { player: i, by: () => P.root }; // on phones, holding it shows their table
+    P.dice = [newDie(5), newDie(5)];
     P.order = (i - mineAt + n) % n;
     T.people.push(P);
   });
   T.dice = [newDie(1), newDie(1)];
   T.one = el('button.dicebtn', { type: 'button', onclick: () => rollDice(1) });
-  T.two = el('button.dicebtn', { type: 'button', onclick: () => rollDice(2) });
+  T.two = el('button.dicebtn.times', { type: 'button', onclick: () => rollDice(2) });
   T.status = el('.status', { role: 'status' });
-  T.extra = el('.extra');
-  T.tray = el('.tray', {}, el('.dicebox', {}, T.one, T.two), T.status, T.extra);
+  T.keep = el('button.btn', { type: 'button', onclick: () => act({ t: 'keep' }) });
+  T.middle = el('.middle', {}, el('.dicebox', {}, T.one, T.two), T.keep); // your own throw
   T.info = el('.details', { ariaLive: 'polite' });
   T.card = k => {
     let c = T.market.get(k);
@@ -701,13 +704,13 @@ function buildTable(g) {
     T.market.set(k, c);
     return c;
   };
-  T.marketBox = el('.market' + (g.ed === 2 ? '.offer' : ''), {}, g.ed === 2 ? [] : KEYS.map(T.card), T.tray);
+  T.marketBox = el('.market' + (g.ed === 2 ? '.offer' : ''), {}, g.ed === 2 ? [] : KEYS.map(T.card));
   // Large screens have a fixed place for details. Small ones get a window by the card.
   T.place = () => { T.info.classList.toggle('window', !wide.matches); if (wide.matches) T.info.style.top = T.info.style.left = ''; drawInfo(); };
   const others = T.people.filter(P => !P.mine).sort((a, b) => a.order - b.order);
   T.view = el('.game', {},
-    el('header.top', {}, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), fullButton(), languageButton(), themeButton()),
-    el('.table', {}, el('.others.of' + others.length, {}, others.map(P => P.root)), el('.shelf', {}, T.marketBox, T.info), T.people[mineAt].root));
+    el('header.top', {}, T.status, T.debug = el('span'), tool(BOOK, t('rulesShort'), howTo), tool(GEAR, t('settings'), settings), fullButton(), languageButton(), themeButton()),
+    el('.table', {}, el('.others.of' + others.length, {}, others.map(P => P.root)), el('.shelf', {}, T.marketBox, T.info), T.people[mineAt].root), T.middle);
   screen(T.view);
   const game = `${code} ${g.no}`; // once per game, not when the language changes
   if (tipped !== game && barShowing()) T.closeTip = swipeTip();
@@ -752,13 +755,14 @@ const rollDice = n => { const g = state.game; act({ t: 'roll', n: g.phase === 'c
 
 // Details of a building: on hover with a mouse, after a tap on a touch screen.
 // by is the node that a window must not cover.
-const wide = matchMedia('(min-width: 1100px)');
+const wide = matchMedia('(min-width: 1100px)'), phone = matchMedia('(max-width: 860px)');
 wide.addEventListener('change', () => table?.place());
 function look(key, owner, by) {
+  if (holds()) return; // there, holding shows it
   table.look = { key, owner, by: () => by };
   drawInfo();
 }
-const aboutAt = e => { for (let n = e.target; n && n !== document; n = n.parentNode) if (n.about) return n.about; return null; };
+const aboutAt = e => { for (let n = e.target; n && n !== document; n = n.parentNode) if (n.about && (n.about.key || phone.matches)) return n.about; return null; };
 function hover(at) {
   if (!table || table.hover === at) return;
   table.hover = at;
@@ -769,10 +773,32 @@ document.documentElement.addEventListener('pointerleave', () => hover(null));
 document.addEventListener('focusin', e => { if (e.target.matches?.(':focus-visible')) hover(aboutAt(e)); });
 document.addEventListener('focusout', () => hover(null));
 // A tap anywhere else, or Escape, closes it.
-const unlook = () => { if (table?.look) { table.look = table.sel = null; drawTable(); } };
+const unlook = () => { if (table?.look || table?.sel) { table.look = table.sel = null; drawTable(); } };
 document.addEventListener('click', e => { if (!aboutAt(e)) unlook(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') unlook(); });
 addEventListener('resize', () => { if (table) drawInfo(); });
+// On touch screens a card, or a player on phones, is held to look at it. Letting go closes it.
+const HOLD_MS = 220, HOLD_PX = 10;
+let touching = false, hold = null, heldAt = 0;
+const holds = () => touching && !wide.matches;
+function release() {
+  if (!hold) return;
+  clearTimeout(hold.timer);
+  if (hold.open) heldAt = Date.now();
+  hold = null;
+  if (table) { table.held = null; drawInfo(); }
+}
+document.addEventListener('pointerdown', e => {
+  touching = e.pointerType !== 'mouse';
+  release();
+  const at = table && holds() && aboutAt(e);
+  if (at) hold = { x: e.clientX, y: e.clientY, timer: setTimeout(() => { if (!table) return; hold.open = true; table.held = at; drawInfo(); }, HOLD_MS) };
+}, true);
+document.addEventListener('pointermove', e => { if (hold && !hold.open && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > HOLD_PX) release(); });
+for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, release);
+document.addEventListener('touchmove', e => { if (hold?.open && e.cancelable) e.preventDefault(); }, { passive: false }); // the table stays put meanwhile
+document.addEventListener('contextmenu', e => { if (table && touching) e.preventDefault(); });
+document.addEventListener('click', e => { if (Date.now() - heldAt < 400) { heldAt = 0; e.stopPropagation(); e.preventDefault(); } }, true); // looking is not a tap
 function tapBuild(key) {
   const T = table, g = state.game;
   if (T.ready && canBuild(g, key)) {
@@ -794,11 +820,26 @@ function tapTile(key, P) {
   drawTable();
 }
 function drawInfo() {
-  const T = table, g = state.game, at = T.hover ?? T.look, floats = T.info.classList.contains('window');
+  const T = table, g = state.game, at = T.held ?? T.hover ?? T.look, floats = T.info.classList.contains('window');
   T.info.hidden = floats && !at;
   T.info.classList.toggle('empty', !at);
   if (!at) return T.info.replaceChildren();
-  const { key, owner } = at, c = CARDS[key], seat = g.seats[owner], fact = (label, value) => el('div', {}, el('dt', {}, t(label)), el('dd', {}, value));
+  T.info.classList.toggle('sheet', !at.key);
+  if (!at.key) showTable(T, g, at.player);
+  else showCard(T, g, at);
+  if (!floats) return;
+  // Beside the card, on whichever side has more room, so the card can still be tapped.
+  const a = at.by().getBoundingClientRect(), b = T.info.getBoundingClientRect(), above = a.top > innerHeight - a.bottom;
+  T.info.style.left = Math.max(8, Math.min(document.documentElement.clientWidth - b.width - 8, a.left + a.width / 2 - b.width / 2)) + 'px';
+  const page = T.view.getBoundingClientRect(); // it scrolls by itself on iPhones, and with the page elsewhere
+  T.info.style.top = Math.max(8, T.view.scrollTop - page.top + (above ? a.top - b.height - 10 : a.bottom + 10)) + 'px';
+}
+function showTable(T, g, i) {
+  const P = T.people[i];
+  T.info.replaceChildren(el('.idline', {}, face(P.id), el('.name', {}, nameOf(P.id)), el('span.credits', {}, price(g.seats[i].credits))), el('.stats', {}, statTables(T, g, P)));
+}
+function showCard(T, g, { key, owner }) {
+  const c = CARDS[key], seat = g.seats[owner], fact = (label, value) => el('div', {}, el('dt', {}, t(label)), el('dd', {}, value));
   T.info.replaceChildren(
     el('.dhead.' + styleOf(key), {}, art(key), el('div', {}, el('b', {}, cardName(key)), (c || isMark(key)) && el('span.on', {}, range(key))), link(key)),
     el('p', {}, does(key, seat)),
@@ -807,32 +848,28 @@ function drawInfo() {
       : isMark(key) ? [fact('costs', LANDMARKS[key].costs.join(' / ')), fact('type', t('kinds').mark), fact('builtBy', nameOf(g.seats.find(s => has(s, key))?.id) || t('unfinished'))]
       : [fact('cost', price(PROJECTS[key].cost)), fact('state', t(has(seat, key) ? 'finished' : 'unfinished'))]),
     T.sel === key ? el('b.again', {}, t('tapAgain')) : '');
-  if (!floats) return;
-  // Beside the card, on whichever side has more room, so the card can still be tapped.
-  const a = at.by().getBoundingClientRect(), b = T.info.getBoundingClientRect(), above = a.top > innerHeight - a.bottom;
-  T.info.style.left = Math.max(8, Math.min(document.documentElement.clientWidth - b.width - 8, a.left + a.width / 2 - b.width / 2)) + 'px';
-  const page = T.view.getBoundingClientRect(); // it scrolls by itself on iPhones, and with the page elsewhere
-  T.info.style.top = Math.max(8, T.view.scrollTop - page.top + (above ? a.top - b.height - 10 : a.bottom + 10)) + 'px';
 }
 
 // Always on the table: what each roll would bring each player, counted again before each roll and
 // before each purchase. While a roll pays out, the numbers stay as they were when it was thrown.
 // The row that counts now is lit: a player's own roll on their turn, others' rolls on any other turn.
+const PAYING = ['choice', 'income', 'beacon', 'dock', 'give'];
 function drawStats(T, g) {
-  const paying = ['choice', 'income', 'beacon', 'dock', 'give'].includes(g.phase), rolled = paying ? total(g) : 0;
+  const paying = PAYING.includes(g.phase);
   if (!T.rows || !(paying || g.phase === 'rolling')) T.rows = T.people.map(P => forecast(g, P.i));
+  T.view.classList.toggle('onedie', !g.seats.some(s => twoDice(g, s))); // nobody can roll 7 to 12 yet
+  for (const P of T.people) P.stats.replaceChildren(...statTables(T, g, P));
+}
+function statTables(T, g, P) {
+  const rolled = PAYING.includes(g.phase) ? total(g) : 0, rows = T.rows[P.i], own = g.phase !== 'over' && g.turn === P.i, others = g.phase !== 'over' && !own;
   const sign = n => (n < 0 ? '\u2212' + -n : String(n));
   const cell = (r, low, high, can) => el('td' + (high < 0 || (low < 0 && high <= 0) ? '.loss' : high > 0 ? '.gain' : '') + (can ? '' : '.far') + (r.n === rolled ? '.now' : ''), {}, low === high ? sign(low) : el('span.span', {}, el('i', {}, sign(low)), el('i', {}, sign(high))));
-  T.view.classList.toggle('onedie', !g.seats.some(s => twoDice(g, s))); // nobody can roll 7 to 12 yet
-  for (const P of T.people) {
-    const rows = T.rows[P.i], own = g.phase !== 'over' && g.turn === P.i, others = g.phase !== 'over' && !own;
-    const head = (label, paths) => el('th', { scope: 'row', title: label }, paths && icon(paths), el('span', {}, label));
-    // Two halves: side by side, or one above the other where the box is narrow.
-    P.stats.replaceChildren(...[rows.slice(0, 6), rows.slice(6)].map(half => el('table', { ariaLabel: `${nameOf(P.id)}: ${t('statsTitle')}` },
-      el('tr', {}, head(t('statsRoll')), half.map(r => el('th' + (r.n === rolled ? '.now' : ''), { scope: 'col' }, String(r.n)))),
-      el('tr' + (own ? '.lit' : ''), {}, head(t(P.mine ? 'statsYou' : 'statsOwn'), DICE), half.map(r => cell(r, r.own, r.own, r.ownCan))),
-      el('tr' + (others ? '.lit' : ''), {}, head(t('statsOthers'), PEOPLE), half.map(r => cell(r, r.low, r.high, r.othersCan))))));
-  }
+  const head = (label, paths) => el('th', { scope: 'row', title: label }, paths && icon(paths), el('span', {}, label));
+  // Two halves: side by side, or one above the other where the box is narrow.
+  return [rows.slice(0, 6), rows.slice(6)].map(half => el('table', { ariaLabel: `${nameOf(P.id)}: ${t('statsTitle')}` },
+    el('tr', {}, head(t('statsRoll')), half.map(r => el('th' + (r.n === rolled ? '.now' : ''), { scope: 'col' }, String(r.n)))),
+    el('tr' + (own ? '.lit' : ''), {}, head(t(P.mine ? 'statsYou' : 'statsOwn'), DICE), half.map(r => cell(r, r.own, r.own, r.ownCan))),
+    el('tr' + (others ? '.lit' : ''), {}, head(t('statsOthers'), PEOPLE), half.map(r => cell(r, r.low, r.high, r.othersCan)))));
 }
 
 const middle = node => { const r = node.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -862,7 +899,7 @@ function play(T, g) {
   if (now) {
     for (const [from, to, n] of now.moves) {
       if (!n) continue;
-      const a = T.people[from], b = T.people[to], start = middle(a ? a.credits : T.tray), end = middle(b.credits);
+      const a = T.people[from], b = T.people[to], start = middle(a ? a.credits : T.marketBox), end = middle(b.credits);
       if (!quick) for (let i = 0; i < Math.min(n, 6); i++) { const m = el('span.moon'); m.innerHTML = CREDIT; fly(m, start, end, { ms: FLY_MS - 100, wait: i * 35 }); }
       if (a) { setCredits(a, g.seats[from].credits); bump(a, -n); }
     }
@@ -901,42 +938,55 @@ function drawTown(T, P, g) {
   });
 }
 
+// Your own throw takes the middle of the screen, then leaves. Everyone else's shows as small dice on
+// the edge of their box, where the result of your own stays too.
 function drawDice(T, g, myTurn) {
-  const s = g.seats[g.turn], waiting = g.phase === 'roll', two = twoDice(g, s);
-  T.one.parentElement.hidden = waiting ? !myTurn : !g.dice; // others see the dice once they are thrown
+  const waiting = g.phase === 'roll', roll = g.phase === 'rolling', two = twoDice(g, g.seats[g.turn]), can = myTurn && (waiting || g.phase === 'choice');
+  const show = can || (myTurn && roll), sets = [T.dice, T.people[g.turn].dice];
+  T.middle.classList.toggle('show', show);
+  T.keep.hidden = g.phase !== 'choice';
+  for (const P of T.people) P.toss.hidden = P.i !== g.turn || (!waiting && !g.dice) || (P.mine && show);
+  for (const b of [T.one, T.two]) { b.classList.toggle('pick', can); b.disabled = !can; }
+  const toss = T.people[g.turn].toss, tumble = on => { for (const e of [T.one, toss]) e.classList.toggle('tumble', on); };
+  toss.classList.toggle('idle', waiting);
   if (!waiting && !g.dice) return; // the opening rounds have no roll
-  const roll = g.phase === 'rolling', fresh = roll && T.rolled !== g.round;
   if (waiting) { // one die, or a choice of one or two
-    T.one.replaceChildren(...(two ? ['1\u00d7'] : [newDie(5)]));
-    T.two.replaceChildren('2\u00d7');
-    T.two.hidden = !two;
+    clearInterval(T.spin);
+    tumble(false);
+    toss.replaceChildren(setDie(sets[1][0], 5));
+    if (can) {
+      T.one.replaceChildren(...(two ? ['1\u00d7'] : [newDie(5)]));
+      T.two.replaceChildren('2\u00d7');
+      T.two.hidden = !two;
+      T.one.classList.toggle('times', two);
+    }
   } else {
     T.two.hidden = true;
+    T.one.classList.remove('times');
+    const faces = values => values.forEach((n, i) => sets.forEach(dice => setDie(dice[i], n)));
     T.one.replaceChildren(...g.dice.map((_, i) => T.dice[i]));
-    if (fresh) {
+    toss.replaceChildren(...g.dice.map((_, i) => sets[1][i]));
+    if (roll && T.rolled !== g.round) {
       T.rolled = g.round;
       clearInterval(T.spin);
       const end = Date.now() + ROLL_MS - 200;
       const turn = () => {
-        const over = Date.now() >= end || still();
-        state.game?.dice?.forEach((n, i) => setDie(T.dice[i], over ? n : 1 + Math.floor(Math.random() * 6)));
-        T.one.classList.toggle('tumble', !over);
+        const over = Date.now() >= end || still(), dice = state.game?.dice;
+        if (dice) faces(over ? dice : dice.map(() => 1 + Math.floor(Math.random() * 6)));
+        tumble(!over);
         if (over) clearInterval(T.spin);
       };
       T.spin = setInterval(turn, 80);
       turn();
     } else if (!roll) {
       clearInterval(T.spin);
-      T.one.classList.remove('tumble');
-      g.dice.forEach((n, i) => setDie(T.dice[i], n));
+      tumble(false);
+      faces(g.dice);
     }
+    if (g.phase === 'choice') T.keep.textContent = t('keep', { n: total(g) });
   }
-  const can = myTurn && (waiting || g.phase === 'choice');
-  for (const b of [T.one, T.two]) { b.classList.toggle('pick', can); b.disabled = !can; }
   T.one.ariaLabel = waiting ? t('rollOne') : g.phase === 'choice' ? t('rollAgain') : roll ? t('rolling') : t('rolled', { n: total(g) });
   T.two.ariaLabel = t('rollTwo');
-  T.one.classList.toggle('times', waiting && two);
-  T.two.classList.add('times');
 }
 
 function statusText(T, g, missing, myTurn) {
@@ -1026,9 +1076,9 @@ function drawTable() {
   });
   if (g.ed === 2) { // five places a row, which keep their card until it is replaced
     const cards = Object.entries(g.rows).flatMap(([row, keys]) => keys.map((k, i) => { const c = T.card(k); c.dataset.slot = row + i; return c; }));
-    const now = [...T.marketBox.children].slice(0, -1);
+    const now = [...T.marketBox.children];
     if (cards.length !== now.length || cards.some((c, i) => c !== now[i])) {
-      T.marketBox.replaceChildren(...cards, T.tray);
+      T.marketBox.replaceChildren(...cards);
       if (!first && !still()) for (const c of cards) if (!now.includes(c)) c.animate([{ opacity: 0, transform: 'scale(.85)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: 'ease-out' });
     }
   }
@@ -1056,7 +1106,6 @@ function drawTable() {
   const button = (label, onclick, cls = '') => el('button.btn' + cls, { type: 'button', onclick }, label);
   T.extra.replaceChildren(...(over ? [button(t('result'), () => { T.hide = false; T.result.hidden = false; })]
     : !myTurn ? []
-    : g.phase === 'choice' ? [button(t('keep', { n: total(g) }), () => act({ t: 'keep' }))]
     : T.ready ? [button(t('done'), () => act({ t: 'skip' }), '.pass')]
     : T.giving ? [T.give && button(t('giveIt'), () => act({ t: 'give', give: T.give }), '.primary')].filter(Boolean)
     : T.docking ? [T.give && T.get && button(t('swap'), () => act({ t: 'swap', id: T.get.id, give: T.give, get: T.get.key }), '.primary'), button(t('noSwap'), () => act({ t: 'swap' }))].filter(Boolean)
