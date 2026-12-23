@@ -524,6 +524,47 @@ const screen = node => {
 };
 
 // ---- Home ------------------------------------------------------------------
+// The picture on the home page: three buildings and two dice to play with. Tapping the dice rolls the
+// number of one of the buildings, which then earns; tapping a building rolls its number.
+const TOSS_MS = 620;
+let dealt = false; // the cards arrive once, not again after a change of language
+function showpiece() {
+  const keys = ['glow', 'drill', 'tea'], dice = [newDie(4), newDie(6)], moving = !still();
+  let busy = false, last = null;
+  const toss = key => {
+    if (busy || !box.isConnected) return;
+    busy = true;
+    const choices = keys.filter(k => k !== last);
+    last = key ?? choices[Math.floor(Math.random() * choices.length)];
+    const sum = CARDS[last].on[0], least = Math.max(1, sum - 6), a = least + Math.floor(Math.random() * (Math.min(6, sum - 1) - least + 1)), end = [a, sum - a];
+    const spin = moving && setInterval(() => dice.forEach(d => setDie(d, 1 + Math.floor(Math.random() * 6))), 80);
+    if (moving) dice.forEach((d, i) => d.animate([{ transform: 'none' }, { transform: `translateY(${i ? -30 : -46}px) rotate(${i ? 200 : -200}deg) scale(1.12)`, offset: .45 }, { transform: `rotate(${i ? 360 : -360}deg)`, offset: .82 }, { transform: `translateY(-7px) rotate(${i ? 360 : -360}deg)`, offset: .91 }, { transform: `rotate(${i ? 360 : -360}deg)` }], { duration: TOSS_MS, easing: 'ease-in-out' }));
+    setTimeout(() => { clearInterval(spin); dice.forEach((d, i) => setDie(d, end[i])); }, moving ? TOSS_MS * .8 : 0);
+    setTimeout(() => {
+      const card = cards[keys.indexOf(last)], earned = el('.earned', {}, '+', price(CARDS[last].pay));
+      card.classList.add('hot');
+      card.append(earned);
+      if (moving) {
+        card.animate([{ transform: 'none' }, { transform: 'translateY(-14px) scale(1.05)', offset: .35 }, { transform: 'translateY(2px)', offset: .75 }, { transform: 'none' }], { duration: 480, easing: 'ease-out' });
+        card.querySelector('.art').animate([0, -9, 8, -5, 0].map(d => ({ transform: `rotate(${d}deg)` })), { duration: 620 });
+      }
+      busy = false;
+      setTimeout(() => { earned.remove(); if (!card.querySelector('.earned')) card.classList.remove('hot'); }, 1100);
+    }, moving ? TOSS_MS : 0);
+  };
+  const cards = keys.map(k => { const c = marketCard(k, 'div'); c.ariaHidden = 'true'; c.addEventListener('click', () => toss(k)); return c; });
+  const box = el('.fan' + (dealt ? '' : '.deal'), {}, cards, el('button.tossdice', { type: 'button', title: t('tossDice'), ariaLabel: t('tossDice'), onclick: () => toss() }, dice));
+  // It leans toward the mouse or finger.
+  box.addEventListener('pointermove', e => {
+    if (!moving) return;
+    const r = box.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    box.style.transform = `perspective(800px) rotateX(${(-y * 14).toFixed(1)}deg) rotateY(${(x * 18).toFixed(1)}deg)`;
+  });
+  for (const type of ['pointerleave', 'pointercancel']) box.addEventListener(type, () => { box.style.transform = ''; });
+  if (!dealt && moving) setTimeout(() => toss(), 1100);
+  dealt = true;
+  return box;
+}
 // Takes the button away once its time is up or everyone has left the room.
 function watchBack(button, room, until, gone) {
   let empty = 0;
@@ -559,7 +600,7 @@ function home(error) {
     err.hidden = false;
   };
   screen(el('.home', {}, el('.corner.left', {}, el('a.link.iconbtn', { href: GAMES_URL, title: t('allGames'), ariaLabel: t('allGames') }, icon(HOUSE))), el('.corner', {}, fullButton(), languageButton(), themeButton()), el('div.homebox.split', {},
-    el('.brand', {}, el('.fan', { ariaHidden: 'true' }, ['glow', 'drill', 'tea'].map(k => marketCard(k, 'div'))), el('h1', {}, t('title')), credit(), el('p', {}, t('tagline'))),
+    el('.brand', {}, showpiece(), el('h1', {}, t('title')), credit(), el('p', {}, t('tagline'))),
     el('.setup', {}, profileFields(draft), err,
     el('.actions', {},
       back,

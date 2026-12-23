@@ -6,6 +6,7 @@ export const CHANGES = [
   {
     date: '2026-12-23',
     items: [
+      { build: '3aae994', en: 'Home page dice and cards to play with', 'zh-Hant': '首頁的骰子和卡片可以玩了' },
       { build: '63163a7', en: 'Dice fly in from the player who throws them', 'zh-Hant': '骰子會從擲骰的玩家那裡飛出來' },
       { build: '30631bc', en: 'Debug log with a separate entry for each game', 'zh-Hant': '除錯紀錄：每場遊戲各自一份' },
       { build: '866659a', en: 'Roomier phone table: hold a card or a player to read it', 'zh-Hant': '手機牌桌更寬敞：按住卡片或玩家就能查看' },

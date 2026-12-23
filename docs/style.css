@@ -56,6 +56,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; color:
 
 /* ---- Home and lobby ---- */
 .home { min-height: 100dvh; display: grid; place-items: center; padding: 32px 20px; }
+@media (max-width: 860px) { .home:not(.lobby) { padding-top: 68px; } } /* clear of the buttons in the corners */
 .homebox { width: min(100%, 380px); display: grid; gap: 28px; }
 .brand { display: grid; gap: 10px; }
 .me { display: flex; gap: 14px; align-items: center; }
@@ -252,7 +253,22 @@ span.debugtag { align-self: center; }
 .card.pick, .plan.pick, .tile.pick, .dicebtn.pick, .person.pick { outline: 2.5px solid var(--pick); outline-offset: 1px; animation: ready 1.8s ease-in-out infinite; cursor: pointer; }
 .card.chosen, .plan.chosen, .tile.chosen { background: color-mix(in srgb, var(--pick) 20%, var(--card)); }
 @media (hover: hover) { .card.pick:hover { transform: translateY(-4px); } }
-.fan { display: flex; gap: 10px; --cw: 92px; }
+.fan { display: flex; gap: 10px; justify-self: start; --cw: min(92px, (100vw - 118px) / 3); --die: 44px; transition: transform .25s var(--ease); user-select: none; -webkit-user-select: none; }
+.fan .card { cursor: pointer; animation: float 4.5s ease-in-out infinite; transition: scale .2s var(--ease); }
+.fan .card:nth-child(2) { animation-delay: -1.5s; }
+.fan .card:nth-child(3) { animation-delay: -3s; }
+.fan.deal > * { animation: deal .6s var(--ease) backwards, float 4.5s ease-in-out .6s infinite; }
+.fan.deal > :nth-child(2) { animation-delay: .1s, .7s; }
+.fan.deal > :nth-child(3) { animation-delay: .2s, .8s; }
+.fan.deal > .tossdice { animation: deal .6s var(--ease) .32s backwards; }
+@media (hover: hover) { .fan .card:hover { scale: 1.04; } .tossdice:hover .die { translate: 0 -3px; } }
+.tossdice { align-self: center; display: grid; gap: 10px; padding: 4px 0; border-radius: 12px; }
+.tossdice .die { --d: var(--die); transition: translate .2s var(--ease); box-shadow: 0 6px 16px #0006; }
+.tossdice .die:first-child { rotate: -8deg; }
+.tossdice .die + .die { rotate: 7deg; }
+.earned { position: absolute; left: 50%; top: -14px; z-index: 2; display: flex; align-items: center; margin-left: -28px; width: 56px; justify-content: center; padding: 4px 0; border-radius: 9px; background: var(--solid); color: var(--on-solid); font-weight: 800; pointer-events: none; animation: bump 1.1s var(--ease) both; }
+@keyframes float { 50% { translate: 0 -5px; } }
+@keyframes deal { from { opacity: 0; transform: translateY(40px) rotate(-12deg) scale(.8); } }
 .fan .card { width: var(--cw); aspect-ratio: 5 / 7; }
 .fan .left { display: none; }
 
@@ -451,7 +467,7 @@ dialog dt { font-weight: 800; }
 @media (min-width: 861px) {
   .homebox.split { width: min(100%, 980px); grid-template-columns: minmax(0, 1fr) 380px; align-items: center; gap: 80px; }
   .split .brand { gap: 14px; }
-  .split .fan { --cw: 124px; margin-bottom: 18px; }
+  .split .fan { --cw: 124px; --die: 60px; gap: 12px; margin-bottom: 18px; }
   .split .brand h1 { font-size: 4rem; }
   .split .brand p { font-size: 1.0625rem; }
 }
