@@ -6,6 +6,7 @@ import { TRAITS, TRAIT_MAX, preset, levelOf } from './traits.js';
 import { artSvg, kindSvg, CREDIT } from './art.js';
 import { GAMES_URL, REPORT_REPO, LOG_BRANCH } from './config.js';
 import { entryName, logFile, githubLink } from './debuglog.js';
+import { hoverTips } from './hovertips.js';
 import { cleanName, NAME_MAX, ROLL_MS } from './room.js';
 import { keepBarShrunk, barShowing } from './addressbar.js';
 import qrcode from './vendor/qrcode.js';
@@ -438,6 +439,8 @@ async function copyCode() {
 async function copyLink() {
   try { await navigator.clipboard.writeText(location.href); toast(t('copied')); } catch { prompt(t('copyLink'), location.href); }
 }
+
+hoverTips();
 
 // ---- Debug mode ------------------------------------------------------------
 let wantDebug = false;
