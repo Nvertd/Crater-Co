@@ -8,6 +8,7 @@ import { STRINGS, LANGUAGES, matchLanguage } from '../docs/strings.js';
 import { think, newMind, STYLES } from '../worker/bot.js';
 import { TRAITS, preset, levelOf } from '../docs/traits.js';
 import { stamped } from '../stamp.js';
+import { CHANGES } from '../docs/changes.js';
 
 const rnd = n => Math.floor(Math.random() * n);
 const dice = (...a) => () => a.shift();
@@ -505,5 +506,14 @@ test('second edition: 150 full games in a room, by landmarks and by credits', ()
     assert.ok(goal ? w.credits >= goal : w.projects.length === 3 || w.projects.includes('rocket'));
     const seen = T.last(0).game;
     assert.ok(!seen.decks && !seen.queue, 'the decks stay hidden');
+  }
+});
+
+test('change log: newest first, and complete in every language', () => {
+  const dates = CHANGES.map(c => c.date);
+  assert.deepEqual(dates, [...new Set(dates)].sort().reverse());
+  for (const x of CHANGES.flatMap(c => c.items)) {
+    for (const tag of Object.keys(STRINGS)) assert.ok(x[tag], x.en + ' ' + tag);
+    assert.match(x.build, /^([0-9a-f]{7})?$/, x.en + ': run `npm run stamp`');
   }
 });

@@ -31,6 +31,7 @@ Durable Object per room rolls the dice and checks every move.
 | `docs/debuglog.js` | Debug mode's log, one entry per game |
 | `docs/traits.js` | Bot traits, and the difficulty levels made of them |
 | `docs/strings.js` | All text, in English and Traditional Chinese |
+| `docs/changes.js` | The change log. Give a new entry `build: 'new'` |
 | `worker/bot.js` | The bots: five levels, and the human weaknesses of the lower ones |
 | `worker/brain.js`, `worker/plan.js`, `worker/weights.js` | How a bot judges a position, trained by `tools/train-bot.js` |
 | `worker/index.js` | Cloudflare wrapper around `room.js` |
@@ -38,7 +39,7 @@ Durable Object per room rolls the dice and checks every move.
     npm install
     npm run dev      # play locally, one tab per player
     npm test
-    npm run stamp    # after every change in docs/, sets the build tag
+    npm run stamp    # after every change in docs/, sets the build tag and names it in new change log entries
 
 **Debug mode** (a switch when creating a room) records moves, connections and errors without names. The
 host can save the log to `logs/` on the `debug-logs` branch.
