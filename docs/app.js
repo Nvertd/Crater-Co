@@ -134,7 +134,7 @@ function paintFull(b) {
 function fullButton() {
   if (installed || !canFill) return '';
   const b = el('button.link.iconbtn.full', { type: 'button', onclick: async () => {
-    try { await (filled() ? (document.exitFullscreen ?? document.webkitExitFullscreen).call(document) : (root.requestFullscreen ?? root.webkitRequestFullscreen).call(root)); } catch { toast(t('err_full')); }
+    try { await (filled() ? (document.exitFullscreen ?? document.webkitExitFullscreen).call(document) : (root.requestFullscreen ?? root.webkitRequestFullscreen).call(root)); } catch { toast(t('noFull')); }
   } });
   paintFull(b);
   return b;

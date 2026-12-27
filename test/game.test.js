@@ -314,7 +314,7 @@ test('every language has every text, with the same blanks', () => {
     assert.deepEqual([...own.keys()].sort(), en.map(([k]) => k).sort(), tag);
     for (const [k, v] of en) assert.equal(blanks(own.get(k)), blanks(v), `${tag} ${k}`);
   }
-  assert.deepEqual(['zh-TW', 'zh', 'en-GB', 'fr'].map(matchLanguage), ['zh-Hant', 'zh-Hant', 'en', null]);
+  assert.deepEqual(['zh-TW', 'zh', 'ja-JP', 'en-GB', 'fr'].map(matchLanguage), ['zh-Hant', 'zh-Hant', 'ja', 'en', null]);
 });
 
 test('playing for credits: the first to hold the goal wins, on any turn', () => {

@@ -3,7 +3,7 @@
 export const STRINGS = {
   en: {
     // Newest first, one short line each. Group small changes and leave out what players would not notice.
-    fullScreen: 'Full screen', exitFull: 'Exit full screen', swipeUp: 'Swipe up', swipeWhy: 'Hides the address bar', err_full: 'This browser did not allow full screen',
+    fullScreen: 'Full screen', exitFull: 'Exit full screen', swipeUp: 'Swipe up', swipeWhy: 'Hides the address bar', noFull: 'This browser did not allow full screen',
     changeLog: 'Change log',
     sep: ', ', title: 'Crater Co', tagline: 'Roll the dice. Grow your moon colony.', madeBy: 'Dice economy inspired by Machi Koro, designed by Masao Suganuma.\nmade by {maker} with {claude}',
     toLight: 'Switch to light mode', toDark: 'Switch to dark mode', language: 'Language',
@@ -89,7 +89,7 @@ export const STRINGS = {
     ],
   },
   'zh-Hant': {
-    fullScreen: '全螢幕', exitFull: '離開全螢幕', swipeUp: '向上滑', swipeWhy: '隱藏網址列', err_full: '這個瀏覽器不允許全螢幕',
+    fullScreen: '全螢幕', exitFull: '離開全螢幕', swipeUp: '向上滑', swipeWhy: '隱藏網址列', noFull: '這個瀏覽器不允許全螢幕',
     changeLog: '更新紀錄',
     sep: '、', title: 'Crater Co', tagline: '擲骰子，打造你的月球殖民地。', madeBy: '骰子經濟玩法的靈感來自菅沼正夫設計的《Machi Koro》。\n由 {maker} 與 {claude} 共同製作',
     toLight: '切換為淺色模式', toDark: '切換為深色模式', language: '語言',
@@ -174,11 +174,97 @@ export const STRINGS = {
       ['建造', '點一下黃框的卡片，再點一次就建造。想看卡片說明，用滑鼠指著它，或在觸控螢幕上點一下或按住它。'],
     ],
   },
+  ja: {
+    fullScreen: '全画面', exitFull: '全画面を終了', swipeUp: '上にスワイプ', swipeWhy: 'アドレスバーを隠します', noFull: 'このブラウザでは全画面にできません',
+    changeLog: '更新履歴',
+    sep: '、', title: 'Crater Co', tagline: 'サイコロを振って、月面コロニーを育てよう。', madeBy: 'サイコロ経済の仕組みは、菅沼正夫デザインの『街コロ』をもとにしています。\n制作：{maker} with {claude}',
+    toLight: 'ライトモードに切り替え', toDark: 'ダークモードに切り替え', language: '言語',
+    yourName: '名前', namePlaceholder: '名前', nameRule: '半角英数字のみ、{n}文字まで', randomName: 'ランダムな名前', changePicture: '画像を変更', removePicture: '画像を削除',
+    createRoom: 'ルームを作る', roomCode: 'ルームコード', join: '参加', joinRoom: 'ルーム {code} に参加', backTo: 'ルーム {code} に戻る',
+    tossDice: 'サイコロを振る', howTo: '遊び方', rulesShort: 'ルール', settings: '設定', save: '保存', cancel: 'キャンセル', close: '閉じる', profile: 'プロフィール', editProfile: 'プロフィールを編集',
+    copyLink: '招待リンクをコピー', clickCopy: 'クリックでコピー', copyCode: 'ルームコードをコピー', codeCopied: 'ルームコードをコピーしました', copied: 'リンクをコピーしました', qrLabel: 'ルーム {code} の招待リンクの QR コード',
+    edition: '版', edition1: '第1版', edition2: '第2版', editionFrom: '『Machi Koro 2』と同じ遊び方', editionBits: ['変わり続ける市場', '共有のランドマーク', '最初から2個振れる', '3つ建てれば勝ち'], byMarks: 'ランドマーク3つ',
+    winBy: '勝利条件', byProjects: '4つの計画', byCredits: 'クレジット', goalLabel: '勝利に必要なクレジット', goalLess: '減らす', goalMore: '増やす', goalHint: '最初に達した人の勝ち', winCredits: '最初に{n}クレジットを持った人の勝ち',
+    goesFirst: '最初の人', random: 'ランダム', host: 'ホスト', offline: 'オフライン', openSeat: '空席', addBot: 'ボットを追加', bot: 'ボット', botLevel: 'ボットの強さ', levelOf: '{n} / 5', custom: 'カスタム', advanced: '詳細設定',
+    traits: {
+      planning: ['計画性', '目先の収入より勝利を目指す'], odds: ['どんぶり勘定', '一部の建物を過大評価する'], recent: ['出目の流れ', '最近出た数字を追いかける'],
+      slips: ['うっかり', '迷うと弱い手を選ぶ'], habit: ['性格', '欲張り、慎重、執念深い'], grudge: ['根に持つ', '取られた相手から取り返す'],
+    }, removePlayer: '{name} を外す',
+    start: 'ゲーム開始', needPlayers: '友だちを招待するか、ボットを追加すると始められます。', waitHost: '{name} がゲームを始めるのを待っています。',
+    debug: 'デバッグモード', debugWhat: 'デバッグモードについて', debugOn: 'デバッグ中', getLog: 'デバッグログ',
+    debugInfo: '操作、接続、エラー、各プレイヤーのブラウザを記録します。名前は含みません。ホストが GitHub に保存するまで何も送信されず、保存すると誰でも見られるようになります。',
+    logIntro: 'ログはゲームごとに分かれています。保存すると公開されます。', logAll: 'すべて', logLatest: '最新：{name}', logSave: 'GitHub に保存', logDownload: 'ダウンロード', logUpload: 'GitHub のアップロード画面を開く',
+    logLong: 'ログが長すぎて直接渡せません。ダウンロードしてから、GitHub のアップロード画面にドロップしてください。',
+
+    yourTurn: 'あなたの番です', turnOf: '{name} の番です', extra: 'ゾロ目！もう一度あなたの番です',
+    tapRoll: 'サイコロをタップ', tapRoll2: '1個か2個を選んで振ろう', rolling: '振っています…', rolled: '出目は {n}',
+    rollOne: '1個振る', rollTwo: '2個振る', rollAgain: '振り直す', keep: '{n} のまま', choice: 'タップで振り直せます', theyChoose: '振り直すか考えています',
+    build: '1つ建てよう', theyBuild: '何を建てるか考えています', done: 'パス', broke: '買えるものがありません', confirm: '建てる', tapAgain: 'もう一度タップで建設。',
+    beaconPick: '支払う人をタップ', theyBeacon: '誰が払うか選んでいます', dockPick: '自分と相手の建物を1つずつタップ', theyDock: '交換を考えています', swap: '交換', noSwap: '交換しない',
+    gotBank: '{name} が {n} を獲得', gotFrom: '{to} が {from} から {n} を獲得', gotNothing: '{from} は {to} に払えません', gotParty: '{name} が {n} を集めました', swapped: '{a} が{give}と{get}を交換', built: '{name} が{card}を建設',
+    oneMore: '{card}：もう一度手番です', opening: '最初の建設 {n} / 3 回目', giveTap: 'ゾロ目！{name} に建物を1つ渡そう', theyGive: '{name} に渡す建物を選んでいます', giveIt: '渡す', gave: '{a} が{card}を {b} に渡しました', gotAid: '{name} は所持金がなく、{n} を受け取りました', shared: '全員の所持金が同じになりました',
+    waiting: '{names} の再参加を待っています', waitTitle: 'プレイヤーを待っています', waitText: '全員が戻ると再開します。',
+    works: '働く時', type: '種類', cost: '費用', leftNow: '残り', owned: '所有', earnsNow: '1つの収入', state: '状態', unfinished: '未完成', builtBy: '所有者', costs: '費用（順に）', markAll: '全員', markNow: '1回', markOwn: '自分', credits: '{n}クレジット', left: '残り{n}枚', town: '{name} の建物', projects: '{name} の計画', finished: '完成',
+    statsTitle: '出目ごとの収入', statsRoll: '出目', statsYou: '自分の番', statsOwn: '本人の番', statsOthers: '他人の番',
+    youWin: 'あなたの勝ち', wins: '{name} の勝ち', winText: '4つの計画をすべて完成', winMarks: 'ランドマークを最初に3つ建設', winRocket: '月ロケットの打ち上げに成功', again: 'もう一度遊ぶ', backToRoom: 'ルームに戻る', seeBoard: 'テーブルを見る', result: '結果', waitAgain: 'ホストが次のゲームを始めるのを待っています。',
+
+    cards: {
+      moss: 'コケ畑', kennel: 'ロボ犬小屋', hatch: '軽食の窓口', tea: 'エアロック茶屋', locker: '補給ロッカー', quarry: '月の砂採掘場',
+      party: '月食パーティー', beacon: '料金ビーコン', dock: '交換ドック', works: '月面車工房', foundry: 'ガラス工場', drill: '氷ドリル',
+      diner: '無重力食堂', glow: '光る庭園', soup: 'スープ反応炉',
+      thruster: '双子エンジン', neon: 'ネオンドーム', echo: 'こだま峡谷', gravity: '重力装置',
+      noodle: '宇宙ヌードル', vine: '星のぶどう', bloom: '花のドーム', florist: '花びら売店', algae: '藻の池', grill: 'クレーター焼肉', vault: '関税金庫', juice: 'ジュース工場', pantry: '食料倉庫',
+      bank: '低重力銀行', market: '緑の市', mall: 'ドームモール', smelter: '鉱石精錬所', brewery: '炭酸タンク', scope: '深宇宙望遠鏡', lab: '12番研究所', movers: '漂流運送', port: 'のんびり宇宙港', canyon: 'こだま峡谷',
+      shelter: '乗員シェルター', shrine: '双子神社', bistro: '彗星ビストロ', press: '軌道新聞社', studio: 'アンテナ放送局', relic: '遺物館', archive: '月の資料館', commons: 'クレーター広場', relay: '中継アンテナ', rocket: '月ロケット',
+    },
+    kinds: { garden: '農園', bot: 'ロボット', shop: '店', lounge: '休憩所', dig: '採掘場', fruit: '果物', flower: '花', plant: '工場', hub: '拠点', mark: 'ランドマーク' },
+    does: {
+      all: '誰が振っても {n} を得る。', own: '自分が振ると {n} を得る。', per: '自分が振ると、持っている「{kind}」1つにつき {n} を得る。', guest: '他の人が振ると、その人から {n} をもらう。',
+      party: '自分が振ると、他の全員から 2 ずつもらう。', beacon: '自分が振ると、選んだ1人から 5 をもらう。', dock: '自分が振ると、他の人と建物を1つ交換できる。拠点は交換できない。',
+      thruster: 'サイコロを2個振ってもよい。', neon: '自分の店と休憩所の収入が 1 ずつ増える。', echo: 'ゾロ目が出ると、もう一度手番になる。', gravity: '手番ごとに1回、振り直せる。',
+      party2: '自分が振ると、他の全員から 3 ずつもらう。', dock2: '自分が振ると、他の人とどの建物でも1つ交換できる。', vault: '自分が振ると、10 より多く持つ他の全員から半分をもらう。',
+      bank: '自分のランドマークの費用が 2 減る。最後までランドマークのない1人だけが建てられる。', market: '全員の農園の収入が 1 ずつ増える。', mall: '全員の店の収入が 1 ずつ増える。', smelter: '全員の採掘場の収入が 1 ずつ増える。', brewery: '全員の休憩所がもらう額が 1 ずつ増える。',
+      scope: '全員の月ロケットの費用が 5 減る。', lab: '12 を出した人は 8 を得る。', movers: 'ゾロ目を出した人は、前の番の人に建物を1つ渡す。', port: '自分の番に何も建てなかった人は 5 を得る。', canyon: 'ゾロ目を出した人は、もう一度手番になる。',
+      shelter: '2個振って何も得られなかった人は 3 を得る。', shrine: 'ゾロ目を出した人は、他の全員から 2 ずつもらう。', bistro: '建てた時、他の全員から 2 ずつもらう。', press: '建てた時、他の全員から、その人の店1つにつき 1 をもらう。',
+      studio: '建てた時、他の全員から、その人の休憩所1つにつき 1 をもらう。', relic: '建てた時、10 より多く持つ他の全員から半分をもらう。', archive: '建てた時、他の全員から、その人のランドマーク1つにつき 3 をもらう。',
+      commons: '建てた時、全員のクレジットを均等に分け直す。', relay: '建てた時、もう一度手番になる。', rocket: '建てた人の勝ち。',
+    },
+    when: { all: '誰の番でも', own: '自分の番', guest: '他人の番', hub: '自分の番' },
+    endGame: 'ゲームを終了', endSure: '全員のゲームを終了しますか？', endText: '全員がルームに戻ります。このゲームは元に戻せません。', keepPlaying: '続ける',
+    notice_ended: '{name} がゲームを終了しました', notice_back: '{name} が全員をルームに戻しました',
+    allGames: 'ゲーム一覧', leave: '退出', stay: '残る', leaveSure: 'ルームを退出しますか？', leaveText: '10分以内ならホーム画面から戻れます。', leaveLast: 'ほかに誰もいないため、戻るにはルームコードが必要です。',
+    connecting: 'ルームに接続しています…', reconnecting: '接続が切れました。再接続しています…', stepServer: 'ゲームサーバーに接続', stepJoin: 'ルームに参加',
+    attempt: '{n}回目の試行', slow: 'いつもより時間がかかっています。', whyServer: 'ゲームサーバーに接続できません。接続を確認するか、別のネットワークを試してください。', whyRoom: 'サーバーは応答しましたが、ルームが応答しません。ページを再読み込みしてください。',
+    details: '接続の詳細', connInfo: '接続情報', connIntro: '接続中にこのブラウザで起きたことです。参加できない人がいたら、これと相手のレポートを送ってください。',
+    copyReport: 'レポートをコピー', sendReport: 'GitHub に送る', reportCopied: 'レポートをコピーしました', reportNote: '名前やネットワークアドレスは含まれません。送信には GitHub アカウントが必要で、レポートは公開されます。',
+    err_missing: 'このコードのルームは見つかりません。ホストに確認してください。', err_playing: 'このルームはゲーム中です。ホストにルームへ戻ってもらってから参加してください。', err_full: 'このルームにはすでに4人います。',
+    err_removed: 'ホストによってルームから外されました。', err_bad: '参加できませんでした。再読み込みしてもう一度お試しください。', err_picture: 'この画像ファイルは読み込めません。JPG か PNG をお試しください。', err_code: 'ルームコードは英数字5文字です。',
+    rules: [
+      ['目的', '4つの計画を最初にすべて完成させた人の勝ちです。ホストがクレジットでの勝負を選んだ場合は、決められた数を最初に同時に持った人の勝ちです。その場合も計画の効果は働きます。'],
+      ['自分の番', 'サイコロをタップして振ります。出目と同じ数字の建物がすべて働きます。そのあと1つ建てるか、パスします。'],
+      ['色', '緑は誰が振っても持ち主の収入になります。青は自分が振った時だけです。赤は振った人からクレジットをもらいます。灰色の拠点は自分が振った時に働き、同じものは1人1つまでです。'],
+      ['順番', 'まず赤が、振った人の前の番の人から順に働きます。次に緑と青、最後に拠点です。クレジットが足りなくなっても、借金にはなりません。'],
+      ['収入表', '今それぞれの目が出たら、いくら増えるか減るかがわかります。数字が2つある時は、誰が振るか、誰が選ばれるかで変わります。薄い数字を出すには双子エンジンが必要です。スマホでは、プレイヤーの画像か名前を長押しすると、その人の表が見られます。'],
+      ['アイコン', '小さなアイコンは建物の種類です。「2×」とアイコンのあるカードは、そのアイコンの建物を1つ持つごとに 2 の収入になります。'],
+      ['建設', '黄色い枠のカードをタップし、もう一度タップすると建ちます。カードの説明は、マウスを重ねるか、タッチ画面ではタップか長押しで読めます。'],
+    ],
+    rules2: [
+      ['目的', 'ランドマークを最初に3つ建てるか、月ロケットを建てた人の勝ちです。ホストがクレジットでの勝負を選んだ場合は、決められた数を最初に同時に持った人の勝ちです。'],
+      ['最初の建設', '全員が5クレジットを持って始め、最初にサイコロを振る前に3回まで建てられます。'],
+      ['自分の番', 'サイコロを1個か2個振ります。出目と同じ数字の建物がすべて働きます。そのあと1つ建てるか、パスします。所持金がない時は、先に1クレジットを受け取ります。'],
+      ['市場', '小さい数字の建物5種類、大きい数字の建物5種類、ランドマーク5つが並びます。売り切れると、次の番に新しいものが並びます。'],
+      ['ランドマーク', 'どれも1つずつしかなく、2つ目、3つ目は高くなります。「全員」は建てたあと全員に効果があります。「1回」は建てたその時だけ働きます。'],
+      ['色', '緑は誰が振っても持ち主の収入になります。青は自分が振った時だけです。赤は振った人からクレジットをもらいます。灰色の拠点は自分が振った時に働き、いくつでも持てます。'],
+      ['順番', 'まず赤が、振った人の前の番の人から順に働きます。次に緑と青、拠点、最後にランドマークです。クレジットが足りなくなっても、借金にはなりません。'],
+      ['収入表', '今それぞれの目が出たら、いくら増えるか減るかがわかります。数字が2つある時は、誰が振るかで変わります。ゾロ目の効果は 12 だけに含まれます。スマホでは、プレイヤーの画像か名前を長押しすると、その人の表が見られます。'],
+      ['建設', '黄色い枠のカードをタップし、もう一度タップすると建ちます。カードの説明は、マウスを重ねるか、タッチ画面ではタップか長押しで読めます。'],
+    ],
+  },
 };
-export const LANGUAGES = { en: 'English', 'zh-Hant': '繁體中文' };
+export const LANGUAGES = { en: 'English', 'zh-Hant': '繁體中文', ja: '日本語' };
 const KEY = 'crater-co:lang';
-// Which of our languages suits a browser language such as zh-TW.
-export const matchLanguage = tag => (/^zh\b/i.test(tag) ? 'zh-Hant' : /^en\b/i.test(tag) ? 'en' : null);
+// Which of our languages suits a browser language such as zh-TW or ja-JP.
+export const matchLanguage = tag => (/^zh\b/i.test(tag) ? 'zh-Hant' : /^ja\b/i.test(tag) ? 'ja' : /^en\b/i.test(tag) ? 'en' : null);
 let current = 'en';
 export const language = () => current;
 export function setLanguage(tag, keep = true) {

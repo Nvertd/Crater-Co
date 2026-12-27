@@ -20,7 +20,7 @@ with or endorsed by the makers of Machi Koro. If you enjoy it, please buy the or
 - 2 to 4 players. Two editions, and three ways to win: projects or landmarks, or a number of credits.
 - Bots fill empty seats, at five levels. **Advanced** has a slider for each trait behind a level.
 - An earnings table for every player shows what each roll would bring right now.
-- In English and Traditional Chinese.
+- In English, Traditional Chinese and Japanese.
 - Rooms open by link, QR code or a 5-character code. There are no accounts. Whoever drops out returns to
   the same seat from the same browser, and play waits for them.
 - Works on phones and computers, in dark or light mode.
@@ -29,12 +29,13 @@ with or endorsed by the makers of Machi Koro. If you enjoy it, please buy the or
 
 Started on 22 December 2026. The earnings tables, winning by credits, bots and the second edition arrived the
 same day. Since then phones got a roomier table, and dice fly in from whoever throws them.
+Japanese joined English and Traditional Chinese on 27 December.
 
 The icon beside the build number in the game opens the full change log.
 
 ## Next
 
-- **Planned:** Japanese, as in Trip-O.
+Nothing is planned right now.
 
 ## How it is built
 
@@ -51,7 +52,7 @@ Durable Object per room rolls the dice and checks every move.
 | `docs/hovertips.js` | Shows titles at once on hover |
 | `docs/debuglog.js` | Debug mode's log, one entry per game |
 | `docs/traits.js` | Bot traits, and the difficulty levels made of them |
-| `docs/strings.js` | All text, in English and Traditional Chinese |
+| `docs/strings.js` | All text, in English, Traditional Chinese and Japanese |
 | `docs/changes.js` | The change log. Give a new entry `build: 'new'` |
 | `worker/bot.js` | The bots: five levels, and the human weaknesses of the lower ones |
 | `worker/brain.js`, `worker/plan.js`, `worker/weights.js` | How a bot judges a position, trained by `tools/train-bot.js` |

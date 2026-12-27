@@ -27,7 +27,10 @@
 *, *::before, *::after { box-sizing: border-box; }
 * { touch-action: manipulation; } /* two quick taps never zoom; scrolling and pinching still work */
 * { margin: 0; }
-:root:lang(zh-Hant) { --cjk: "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei"; line-break: strict; }
+:root:lang(zh-Hant) { --cjk: "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei"; }
+:root:lang(ja) { --cjk: "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", "Meiryo"; }
+:root:lang(zh-Hant), :root:lang(ja) { line-break: strict; }
+:root:lang(ja) :is(p, dd, h2, small) { word-break: auto-phrase; }
 [hidden] { display: none !important; }
 body { min-height: 100dvh; -webkit-tap-highlight-color: transparent; }
 button, input { font: inherit; color: inherit; }
@@ -581,9 +584,10 @@ dialog dt { font-weight: 800; }
   .coderow h1 { font-size: 1.875rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; } }
-/* Chinese names stay on one line, clear of the type icons. */
-:root:lang(zh-Hant) .dhead b { font-size: 1rem; white-space: nowrap; }
-@media (max-width: 860px) { :root:lang(zh-Hant) .card .title { font-size: .625rem; } }
+/* Chinese and Japanese names stay on one line, clear of the type icons. */
+:root:is(:lang(zh-Hant), :lang(ja)) .dhead b { font-size: 1rem; white-space: nowrap; }
+@media (min-width: 861px) { :root:lang(ja) .self .plan .title { font-size: .75rem; letter-spacing: -.03em; } } /* all four in one row */
+@media (max-width: 860px) { :root:is(:lang(zh-Hant), :lang(ja)) .card .title { font-size: .625rem; } }
 /* ---- iPhones: a tall page behind the table keeps the address bar shrunk (addressbar.js) ---- */
 .barstop { display: none; position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; scroll-snap-stop: always; }
 .barroom { overscroll-behavior: none; scroll-snap-type: y mandatory; scrollbar-width: none; }
