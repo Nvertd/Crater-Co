@@ -15,6 +15,27 @@ The dice economy is inspired by **Machi Koro** and **Machi Koro 2**, designed by
 unofficial, independent game with its own name, theme, artwork, wording and code. It is not affiliated
 with or endorsed by the makers of Machi Koro. If you enjoy it, please buy the original.
 
+## Now
+
+- 2 to 4 players. Two editions, and three ways to win: projects or landmarks, or a number of credits.
+- Bots fill empty seats, at five levels. **Advanced** has a slider for each trait behind a level.
+- An earnings table for every player shows what each roll would bring right now.
+- In English and Traditional Chinese.
+- Rooms open by link, QR code or a 5-character code. There are no accounts. Whoever drops out returns to
+  the same seat from the same browser, and play waits for them.
+- Works on phones and computers, in dark or light mode.
+
+## So far
+
+Started on 22 December 2026. The earnings tables, winning by credits, bots and the second edition arrived the
+same day. Since then phones got a roomier table, and dice fly in from whoever throws them.
+
+The icon beside the build number in the game opens the full change log.
+
+## Next
+
+- **Planned:** Japanese, as in Trip-O.
+
 ## How it is built
 
 The page in `docs/` is served by GitHub Pages as it is, with no build step. A Cloudflare Worker with one
